@@ -3,7 +3,9 @@ import StockCheck from './StockCheck.jsx';
 import BakeOrders from './BakeOrders.jsx';
 import SalesReport from './SalesReport.jsx';
 import MenuPhotos from './MenuPhotos.jsx';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+
+const Deliveries = lazy(() => import('./Deliveries.jsx'));
 
 export default function AdminPage() {
   const [tab, setTab] = useState('sales');
@@ -38,6 +40,7 @@ export default function AdminPage() {
           <p className="mt-4 break-words text-inkMuted">Signed in as {session.email}</p>
           <nav aria-label="Admin tools" className="mt-6 flex flex-wrap gap-3">
             <button className={`rounded-full px-5 py-2 ${tab === 'bake' ? 'bg-brandBrown text-white' : 'border border-line'}`} aria-pressed={tab === 'bake'} onClick={() => setTab('bake')}>This coming bake</button>
+            <button className={`rounded-full px-5 py-2 ${tab === 'deliveries' ? 'bg-brandBrown text-white' : 'border border-line'}`} aria-pressed={tab === 'deliveries'} onClick={() => setTab('deliveries')}>Deliveries</button>
             <button className={`rounded-full px-5 py-2 ${tab === 'calendar' ? 'bg-brandBrown text-white' : 'border border-line'}`} aria-pressed={tab === 'calendar'} onClick={() => setTab('calendar')}>Bake calendar</button>
             {session.reportsEnabled && <button className={`rounded-full px-5 py-2 ${tab === 'sales' ? 'bg-brandBrown text-white' : 'border border-line'}`} aria-pressed={tab === 'sales'} onClick={() => setTab('sales')}>Sales & customers</button>}
             <button className={`rounded-full px-5 py-2 ${tab === 'menu' ? 'bg-brandBrown text-white' : 'border border-line'}`} aria-pressed={tab === 'menu'} onClick={() => setTab('menu')}>Menu & photos</button>
@@ -46,6 +49,7 @@ export default function AdminPage() {
           {tab === 'calendar' && <BakeCalendar />}
           {tab === 'stock' && <StockCheck environment={session.environment} />}
           {tab === 'bake' && <BakeOrders />}
+          {tab === 'deliveries' && <Suspense fallback={<p className="mt-8" role="status">Loading delivery tools…</p>}><Deliveries key={session.environment} environment={session.environment} /></Suspense>}
           {session.reportsEnabled && <div hidden={tab !== 'sales'}><SalesReport environment={session.environment} /></div>}
           <div hidden={tab !== 'menu'}><MenuPhotos environment={session.environment} /></div>
         </>}
