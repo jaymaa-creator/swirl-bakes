@@ -17,8 +17,8 @@
 
 ## Verification
 
-- Current remote main verified as `074721a4b2f023de6cec2defd1f7f5ddc6e582e1`. Security work prepared in an isolated copy, rather than releasing the older dirty primary checkout.
-- 217 Node tests passed after the security changes, including new redirect, header, private-data, forged-session, hostname and limiter tests.
+- Release base refreshed to `98423e45a03734ffad9292b06a0ba413c2f2cc97` to retain the parallel Lalamove and delivery-unit work. Security work prepared in an isolated copy, rather than releasing the older dirty primary checkout.
+- 226 Node tests passed after the security changes, including new redirect, header, private-data, forged-session, hostname and limiter tests.
 - Lint: no errors; existing SwirlGame hook warning remains. Vite build passed. Wrangler production dry-run recognized the separate rate-limit binding.
 - Live assessment used low-volume public reads only. Local order, verifier and referral reproductions used mocked services. No live order, payment, customer edit or message was created.
 - Local changes and test results do not establish a live fix. Deployment and post-release live checks must be recorded separately.
