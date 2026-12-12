@@ -7,13 +7,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": [
-      "/api/*",
-      "/admin",
-      "/admin/*",
-      "/pay",
-      "/pay/"
-    ]
+    "run_worker_first": true
   },
   "kv_namespaces": [
     {
@@ -39,6 +33,17 @@
     }
   ],
   "vars": {
-    "CHECKOUT_PROBE_URL": "https://script.google.com/macros/s/AKfycby4OStxPajjN6_fM1aF8dNB67CIwHg_HMSDoMjWzN6o7tc3kMZCv94hghRbcXjNClkD/exec"
-  }
+    "CHECKOUT_PROBE_URL": "https://script.google.com/macros/s/AKfycby4OStxPajjN6_fM1aF8dNB67CIwHg_HMSDoMjWzN6o7tc3kMZCv94hghRbcXjNClkD/exec",
+    "REQUIRE_ORDER_RATE_LIMIT": "1"
+  },
+  "ratelimits": [
+    {
+      "name": "ORDER_RATE_LIMITER",
+      "namespace_id": "2026121201",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    }
+  ]
 }

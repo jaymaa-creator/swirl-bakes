@@ -30,6 +30,6 @@ test("published inventory bypasses stale edge caches across hosts and consecutiv
     }
   }
   const stock = await worker.fetch(new Request(`https://test-swirl-girl.jaemcd95.workers.dev/api/stock?batch=${batch}`), env, {});
-  assert.equal(stock.status, 200);
+  assert.equal(stock.status, 503);
   assert.equal(stock.headers.get("Cache-Control"), "no-store");
 });

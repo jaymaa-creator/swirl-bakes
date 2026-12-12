@@ -72,7 +72,7 @@ test("production resolver validates HTTPS, exact same origin, method and bounded
     }
   }
   for (const host of ["http://swirlgirl.sg", "https://swirlgirl.sg.evil.example", "https://swirl-girl.jaemcd95.workers.dev", "https://test-swirl-girl.jaemcd95.workers.dev"]) {
-    assert.equal((await worker.fetch(request(token, host), env, {})).status, 403);
+    assert.equal((await worker.fetch(request(token, host), env, {})).status, host.startsWith("http:") ? 308 : 403);
   }
   const check = req => worker.fetch(req, env, {});
   assert.equal((await check(request(token, undefined, { headers: { Origin: "https://www.swirlgirl.sg", "Content-Type": "application/json" } }))).status, 403);

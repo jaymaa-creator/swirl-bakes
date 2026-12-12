@@ -1,3 +1,4 @@
+import { withSecurity } from "./security.js";
 import { productionPayments, paymentItemsForOrder } from "./paynowPayments.js";
 import { servePhoto } from './admin/photos.js';
 import { handleAdmin, isAdminPath } from "./admin/access.js";
@@ -509,7 +510,7 @@ async function getStockSettings(request, env, ctx) {
   });
 }
 
-async function verifyTurnstile(token, secret, remoteIp, idempotencyKey) {
+async function verifyTurnstile(token, secret, remoteIp, idempotencyKey, hostname) {
   const body = new URLSearchParams({ secret, response: token });
   if (remoteIp) body.set("remoteip", remoteIp);
   if (idempotencyKey) body.set("idempotency_key", idempotencyKey);
@@ -518,10 +519,10 @@ async function verifyTurnstile(token, secret, remoteIp, idempotencyKey) {
     body,
   });
   const result = await response.json().catch(() => null);
-  return result?.success === true && result.action === "order";
+  return result?.success === true && result.action === "order" && result.hostname === hostname;
 }
 
-export default {
+export default withSecurity({
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/api/paynow/resolve") return productionPayments.handle(request, env);
@@ -553,7 +554,9 @@ export default {
       }
 
       try {
-        return jsonResponse(await getMenuSettings(request, env, ctx));
+        const menu = await getMenuSettings(request, env, ctx);
+        // Keep the response shape; internal ingredient quantities and suppliers are private.
+        return jsonResponse({ ...menu, shopping: normalizeShoppingSnapshot(null) });
       } catch (error) {
         console.error("Unable to load menu settings", error);
         ctx.waitUntil(recordOperationalFailure(env, "menuRead", "Production menu could not be loaded"));
@@ -575,6 +578,8 @@ export default {
         return jsonResponse({ ok: false, error: "Not found" }, { status: 404 });
       }
 
+      const access = await handleAdmin(new Request(new URL('/api/admin/session', request.url), request), env, () => getMenuSettings(request, env, ctx));
+      if (!access.ok) return access;
       try {
         return await getStockSettings(request, env, ctx);
       } catch (error) {
@@ -731,7 +736,8 @@ export default {
           payload.turnstileToken,
           env.TURNSTILE_SECRET_KEY,
           request.headers.get("CF-Connecting-IP"),
-          normalized.requestId
+          normalized.requestId,
+          url.hostname
         ));
 
       if (!isTurnstileValid) {
@@ -808,6 +814,6 @@ export default {
     }
     return jsonResponse(result);
   },
-};
+});
 
 export { normalizeOrderRequest, orderFingerprint, validateOrderAgainstMenu, verifyTurnstile };

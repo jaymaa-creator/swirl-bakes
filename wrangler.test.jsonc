@@ -3,22 +3,21 @@
   "name": "test-swirl-girl",
   "main": "./src/testWorker.js",
   "compatibility_date": "2026-07-26",
-  "triggers": {"crons": ["*/5 * * * *"]},
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
+  },
   "vars": {
     "TEST_D1_CHECKOUT": "1",
-    "TEST_APPS_SCRIPT_URL": "https://script.google.com/macros/s/AKfycbzD0EMRRgCqPPRMyVMeZ6RS_5q8iw8TBKe5njr8HDDK4f7Qq1DhdztW9VdVqUQ_Xng8/exec"
+    "TEST_APPS_SCRIPT_URL": "https://script.google.com/macros/s/AKfycbzD0EMRRgCqPPRMyVMeZ6RS_5q8iw8TBKe5njr8HDDK4f7Qq1DhdztW9VdVqUQ_Xng8/exec",
+    "REQUIRE_ORDER_RATE_LIMIT": "1"
   },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": [
-      "/api/*",
-      "/admin",
-      "/admin/*",
-      "/pay",
-      "/pay/"
-    ]
+    "run_worker_first": true
   },
   "kv_namespaces": [
     {
@@ -37,6 +36,16 @@
       "binding": "PAYMENT_ORDERS",
       "database_name": "swirl-girl-payment-test",
       "database_id": "abf7bc8e-08dc-4eac-850d-2ce3af083931"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "ORDER_RATE_LIMITER",
+      "namespace_id": "2026121202",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
     }
   ]
 }

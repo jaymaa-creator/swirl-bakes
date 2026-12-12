@@ -1,3 +1,4 @@
+import { setImmediate as waitForImmediate } from "node:timers/promises";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../src/testWorker.js';
@@ -157,7 +158,8 @@ test('menu loads while identity check runs and every request gets a fresh snapsh
   const request = () => new Request(host + '/api/orders', { method: 'POST', headers: { Origin: host, 'Content-Type': 'application/json' }, body: '{}' });
   const isolated = { ...env, MENU_SNAPSHOT: { get: async () => { reads++; return { snapshots: {} }; } } };
   const response = worker.fetch(request(), isolated, {});
-  await Promise.resolve();
+  // Body-size validation now completes before the backend identity check starts.
+  await waitForImmediate();
   assert.equal(reads, 1, 'Menu fetch starts before identity response arrives');
   assert.equal(writes, 0);
   finishIdentity({ scriptId: '1JCK71mOfjevGafjHEj14Kr0Oj_O5e0zYi4H0eIwARt3FPB0R0Uvkftj9', spreadsheetId: '1N18vGGPWD9u47Wr2YeWfEydA4oK9Ab-ooEfIvycUbGc', orderWritesEnabled: true });
