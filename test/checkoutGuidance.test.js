@@ -42,3 +42,14 @@ test("allergens and security remain mandatory with useful guidance", () => {
 test("parent eligibility gate cannot be bypassed", () => {
   assert.equal(issues({ canSubmitOrder: false }).length, 1);
 });
+
+test('separate unit is optional but street is required and full saved address stays within backend limits', () => {
+  const delivery = { delivery: 'Delivery', address: '20 Test Road', pickupTime: '' };
+  assert.deepEqual(issues({}, delivery), []);
+  assert.deepEqual(issues({}, { ...delivery, unitNumber: '#26-03' }), []);
+  assert.equal(issues({}, { ...delivery, address: '', unitNumber: '#26-03' })[0].target, 'order-address');
+  assert.equal(issues({}, { ...delivery, unitNumber: 'x'.repeat(41) })[0].target, 'order-unit-number');
+  assert.deepEqual(issues({}, { ...delivery, address: 'a'.repeat(290), unitNumber: '123' }), []);
+  assert.match(issues({}, { ...delivery, address: 'a'.repeat(291), unitNumber: '123' })[0].message, /300 characters/);
+  assert.deepEqual(issues({}, { address: 'a'.repeat(301), unitNumber: 'x'.repeat(41) }), []);
+});

@@ -1,4 +1,5 @@
 import { BANANA_CHOCOLATE_CHIPS_PRICE_SGD } from "./pricing.js";
+import { formatDeliveryAddress } from './deliveryAddress.js';
 
 export function buildWhatsAppLink(numberE164, message) {
   const digits = numberE164.replace(/\D/g, "");
@@ -24,7 +25,7 @@ export function buildOrderMessage({
   lines.push(`Bake window: ${form.bakeWindow}`);
   lines.push(`Fulfilment: ${form.delivery}`);
   if (form.delivery.toLowerCase().includes("delivery")) {
-    lines.push(`Address: ${form.address || "-"}`);
+    lines.push(`Address: ${formatDeliveryAddress(form.address, form.unitNumber) || "-"}`);
   } else {
     lines.push(`Collection: ${form.pickupTime || "Ready to collect from 11am"}`);
   }

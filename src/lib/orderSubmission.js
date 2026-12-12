@@ -1,4 +1,5 @@
 import { BANANA_CHOCOLATE_CHIPS_PRICE_SGD } from "./pricing.js";
+import { formatDeliveryAddress } from './deliveryAddress.js';
 
 export function buildOrderRecord({ form, menu, estimatedTotal, moneyFormatter }) {
   const lineItems = menu
@@ -35,7 +36,7 @@ export function buildOrderRecord({ form, menu, estimatedTotal, moneyFormatter })
     estimatedTotal: moneyFormatter(estimatedTotal),
     delivery: form.delivery,
     pickupTime: form.delivery.toLowerCase().includes("delivery") ? "" : form.pickupTime,
-    address: form.delivery.toLowerCase().includes("delivery") ? form.address : "",
+    address: form.delivery.toLowerCase().includes("delivery") ? formatDeliveryAddress(form.address, form.unitNumber) : "",
     notes: form.notes,
     referralCode: form.referralCode || "",
     lineItems,

@@ -86,3 +86,14 @@ the first trial without the instruction row correctly failed with too few stops.
 No booking was placed. The phone-width check showed a different layout with no
 Import Addresses control, so desktop import remains the verified path. No real
 customer data was imported and production remains unchanged.
+
+### Separate customer unit field (ORDER-001, local implementation)
+
+The customer delivery form now collects unit number separately from street and
+postal code. Unit is optional and limited to 40 characters; the full saved
+address keeps the existing 300-character limit. It is stored as a `Unit:` line
+in the existing address cell, preserving the backend contract. Admin extraction
+prefers that explicit line before legacy #floor-unit guesses, including unit
+text such as “Lobby reception”. No historical addresses or rows are rewritten.
+This follow-up has passed local tests and browser fixture checks; it is not yet
+deployed. The earlier ADMIN-007 delivery tools remain live as described above.

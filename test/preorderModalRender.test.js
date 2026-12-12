@@ -33,5 +33,22 @@ test("checkout provides inline consent and actionable footer instead of a disabl
     assert.match(render({ menuStatus: "error" }), /Retry menu/);
     assert.match(render({ menuStatus: "loading" }), /menu and prices are loading/);
     assert.equal(render({ open: false }), "");
+    const deliveryForm = { name: 'Fixture', phone: '91234567', delivery: 'Delivery', pickupTime: '', address: '20 Test Road', unitNumber: '#26-03', notes: '', items: {} };
+    for (const mobile of [false, true]) {
+      const delivery = render({ form: deliveryForm, isDeliveryEligible: true, mobile });
+      const addressInput = delivery.match(/<input[^>]*id="order-address"[^>]*>/)?.[0];
+      assert.ok(addressInput);
+      assert.match(addressInput, /name="address-line1"/);
+      assert.match(addressInput, /autoComplete="address-line1"/i);
+      assert.match(delivery, /for="order-unit-number"[^>]*>Unit number/);
+      const unitInput = delivery.match(/<input[^>]*id="order-unit-number"[^>]*>/)?.[0];
+      assert.ok(unitInput);
+      assert.match(unitInput, /autoComplete="address-line2"/i);
+      assert.match(unitInput, /maxLength="40"/i);
+      assert.match(unitInput, /value="#26-03"/);
+      assert.doesNotMatch(unitInput, /required/);
+      assert.doesNotMatch(delivery, /Include unit number|postal code, unit number/);
+    }
+    assert.doesNotMatch(html, /id="order-unit-number"/);
   } finally { await server.close(); }
 });

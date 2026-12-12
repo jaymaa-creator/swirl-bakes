@@ -1,3 +1,5 @@
+import { DELIVERY_ADDRESS_MAX_LENGTH, DELIVERY_UNIT_MAX_LENGTH, formatDeliveryAddress } from './deliveryAddress.js';
+
 // Keep explanations next to checkout, and use the same list to guard submission.
 export function getCheckoutIssues({ form, menuStatus, hasSelectedItems, hasCurrentPrices,
   isBakeWindowOpen, isDeliveryEligible, deliveryMinimumSgd, allergenAcknowledged,
@@ -20,6 +22,8 @@ export function getCheckoutIssues({ form, menuStatus, hasSelectedItems, hasCurre
   const isDelivery = form.delivery.toLowerCase().includes("delivery");
   if (isDelivery && !isDeliveryEligible) add("order-delivery", `Delivery needs at least S$${deliveryMinimumSgd} of bakes. Choose self-collection or add more bakes.`);
   if (isDelivery && !form.address.trim()) add("order-address", "Enter your delivery address.");
+  if (isDelivery && (form.unitNumber || '').trim().length > DELIVERY_UNIT_MAX_LENGTH) add('order-unit-number', `Keep your unit number to ${DELIVERY_UNIT_MAX_LENGTH} characters or fewer.`);
+  if (isDelivery && formatDeliveryAddress(form.address, form.unitNumber).length > DELIVERY_ADDRESS_MAX_LENGTH) add('order-address', `Keep your delivery address and unit details together to ${DELIVERY_ADDRESS_MAX_LENGTH} characters or fewer.`);
   if (!isDelivery && !form.pickupTime.trim()) add("order-pickup", "Choose a pickup window.");
   if (!allergenAcknowledged) add("order-allergens", "Read and tick the allergen acknowledgement.");
   if (securityRequired && (!turnstileToken || turnstileError)) add("order-security", turnstileError || "Complete the security check.");
