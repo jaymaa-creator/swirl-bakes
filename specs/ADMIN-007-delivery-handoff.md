@@ -7,6 +7,27 @@ orders through GET /api/admin/bake-orders. Add a Deliveries tab, an optional pic
 address remembered on this browser, prefilled Lalamove links and copy buttons.
 The user approved this smaller handoff instead of API booking/route optimisation.
 
+### Name, phone and unit extension (2026-12-12)
+
+User requested the separate name, phone and unit fields shown in Lalamove.
+The desktop template has Address, Name, Phone, Block/floor columns. A dummy
+import confirmed the first two rows are headings/instructions and the first
+data row is pickup; names/phones/units populated for both stops.
+
+Add CSV download for selected customers: pickup first, at most 19 customers plus
+pickup. Require pickup address/name/valid phone and customer name/valid phone.
+Unit is optional, conservatively suggested from #floor-unit and editable before
+export. Preserve the full original address. Exclude notes. Remember pickup
+contact details only after an explicit click; customer unit overrides stay in
+memory and clear on refresh/date change. Escape CSV cells and guard spreadsheet
+formula prefixes. Never upload or book automatically.
+
+At a simulated 412px phone viewport, Lalamove does not show Import Addresses on
+its route screen. Do not claim mobile CSV import or native-app support. Add
+separate Copy name/phone/unit buttons for phone use, with Singapore phone numbers
+copied as eight digits for Lalamove's existing +65 field. Keep combined copy
+tools and prefilled links. Explain desktop-only CSV verification in the UI.
+
 ## Decisions and dependencies
 
 - Reuse ADMIN-004's authenticated read, bake date selection and environment

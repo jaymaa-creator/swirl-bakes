@@ -13,7 +13,10 @@ test('delivery view exposes safe handoffs, pooling, warnings and clear error/emp
     const props = { data, pickup: '15 Test Street', selected: ['SG-FIXTURE'], includeCompleted: false };
     const render = changes => renderToStaticMarkup(React.createElement(DeliveriesView, { ...props, ...changes }));
     const html = render();
-    for (const text of ['Deliveries', 'Test Sheet', 'Copy selected stops (1)', 'Copy address', 'Copy contact', 'Copy stop details', 'Unpaid — check before booking', '10 Test Road #02-03', 'Remember pickup']) assert.ok(html.includes(text), text);
+    for (const text of ['Deliveries', 'Test Sheet', 'Copy selected stops (1)', 'Copy address', 'Copy contact', 'Copy name', 'Copy phone', 'Copy unit', 'Copy stop details', 'Unpaid — check before booking', '10 Test Road #02-03', 'Remember pickup', 'Download Lalamove CSV (1)', 'Pickup name', 'Pickup phone', 'Pickup unit', 'Unit for SG-FIXTURE']) assert.ok(html.includes(text), text);
+    assert.match(html, /disabled=""[^>]*>Download Lalamove CSV/);
+    assert.doesNotMatch(render({ pickupDetails: { name: 'Pickup', phone: '91234567', unit: '' } }), /disabled=""[^>]*>Download Lalamove CSV/);
+    assert.match(render({ units: { 'SG-FIXTURE': '#09-10' } }), /value="#09-10"/);
     assert.match(html, /href="https:\/\/web.lalamove.com\/\?location=SG&amp;pickup=15\+Test\+Street&amp;dropoff=10\+Test\+Road\+%2302-03" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"/i);
     assert.doesNotMatch(html, /Mark paid|Mark completed|Confirm booking/);
     for (const changes of [{ address: '' }, { duplicate: true }, { orderNumber: '' }]) {
