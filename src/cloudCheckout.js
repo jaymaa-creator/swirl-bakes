@@ -321,6 +321,7 @@ export async function checkout(request, env, ctx) {
         env.TURNSTILE_SECRET_KEY,
         request.headers.get("CF-Connecting-IP"),
         normalized.requestId,
+        new URL(request.url).hostname,
       ))
     )
   )

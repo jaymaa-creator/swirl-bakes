@@ -1,3 +1,4 @@
+import { withSecurity } from "./security.js";
 import storefront from "./worker.js";
 import { checkout, checkoutMenu, flushCheckout, publishCheckout, refreshCheckout, relay } from "./cloudCheckout.js";
 import { productionPayments } from "./paynowPayments.js";
@@ -31,7 +32,7 @@ async function bootstrap(env) {
   await refreshCheckout(env);
 }
 
-export default {
+export default withSecurity({
   async scheduled(event, bindings, ctx) {
     ctx.waitUntil(maintain({...bindings,productionCheckout:true}));
   },
@@ -87,4 +88,4 @@ export default {
     }
     return storefront.fetch(request,env,ctx);
   },
-};
+});

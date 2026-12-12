@@ -288,6 +288,9 @@ Architecture baseline and payment discovery.
 
 ## In Progress
 
+- 2026-12-12. SEC-001 security hardening prepared on current main: HTTPS, private menu redaction, signed stock access, order throttling and Turnstile hostname checks. 217 tests pass; lint/build and Worker dry-run pass. Not deployed. See docs/security-review-2026-12-12.md.
+
+
 - ADMIN-006 adds per-Saturday menu selection to the existing Calendar ledger and publishes it through the production checkout menu. Release verification in progress.
 
 - Tiramisu product photo (2026-10-04): user-supplied JPEG converted to a

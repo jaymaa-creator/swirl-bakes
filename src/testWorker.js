@@ -1,3 +1,4 @@
+import { withSecurity } from "./security.js";
 import { checkout, checkoutMenu, flushCheckout, publishCheckout, refreshCheckout } from "./cloudCheckout.js";
 import { isAdminPath } from "./admin/access.js";
 import { handleTestPayment, issueShortTestPayment, paymentItemsForOrder } from "./paynowTest.js";
@@ -8,7 +9,7 @@ const SCRIPT_ID = '1JCK71mOfjevGafjHEj14Kr0Oj_O5e0zYi4H0eIwARt3FPB0R0Uvkftj9';
 const SHEET_ID = '1N18vGGPWD9u47Wr2YeWfEydA4oK9Ab-ooEfIvycUbGc';
 const reply = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
-export default {
+export default withSecurity({
   async scheduled(_event, env, ctx) {
     if (env.TEST_D1_CHECKOUT === "1") ctx.waitUntil(flushCheckout(env));
   },
@@ -135,4 +136,4 @@ export default {
     } catch { /* Saved receipt and manual WhatsApp handoff remain available. */ }
     return response;
   },
-};
+});

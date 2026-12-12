@@ -40,13 +40,10 @@ const REFERRAL_MONTHLY_EARN_CAP = 5;
 
 function doGet(event) {
   try {
-    return jsonResponse(
-      readMenuPayload(
-        false,
-        event && event.parameter && event.parameter.batch,
-        isTestEnvironment(event && event.parameter && event.parameter.environment)
-      )
-    );
+    const menu = readMenuPayload(false, event && event.parameter && event.parameter.batch,
+      isTestEnvironment(event && event.parameter && event.parameter.environment));
+    // Anonymous menu readers do not need the kitchen's ingredient/supplier details.
+    return jsonResponse({ ...menu, shopping: { batchKey: "", generatedAt: "", warnings: [], items: [] } });
   } catch (error) {
     console.error(error);
     return jsonResponse({ ok: false, error: "Unable to load menu settings" });

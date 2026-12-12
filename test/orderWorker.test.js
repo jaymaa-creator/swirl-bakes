@@ -161,7 +161,7 @@ test("Turnstile verification uses the order request ID as its retry key", async 
     calls.push({ url: String(url), options });
     if (String(url).includes("siteverify")) {
       assert.equal(options.body.get("idempotency_key"), REQUEST_ID);
-      return Response.json({ success: true, action: "order" });
+      return Response.json({ success: true, action: "order", hostname: "swirlgirl.sg" });
     }
     return Response.json({ ok: true, orderNumber: "SG-0124" });
   });
@@ -312,4 +312,14 @@ test("production QR uses saved amount on both hosts, reuses menu and preserves s
   assert.equal(rejected.status, 409);
   assert.equal((await rejected.json()).paynow, undefined);
   assert.equal(records.size, 3, "Only successful positive saved results write links");
+});
+
+
+test("Turnstile tokens verified for another hostname never reach the order backend", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url) => {
+    assert.equal(String(url), "https://challenges.cloudflare.com/turnstile/v0/siteverify");
+    return Response.json({ success: true, action: "order", hostname: "attacker.invalid" });
+  });
+  const response = await worker.fetch(orderRequest({ requestId: REQUEST_ID, order: order(), turnstileToken: "fixture" }), environment({ TURNSTILE_SECRET_KEY: "fixture" }), {waitUntil(){}});
+  assert.equal(response.status, 403);
 });
