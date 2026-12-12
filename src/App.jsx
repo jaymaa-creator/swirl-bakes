@@ -155,6 +155,7 @@ function BakesLandingPage() {
     delivery: BRAND.deliveryOptions[1],
     area: BRAND.pickupAreas[0],
     address: "",
+    unitNumber: "",
     pickupTime: BRAND.pickupWindows[0],
     bananaChocolateChips: false,
     notes: "",
@@ -284,7 +285,7 @@ function BakesLandingPage() {
     window.scrollTo(0, 0);
     setForm((current) => ({
       ...current, items: {}, bananaChocolateChips: false,
-      notes: "", address: "", referralCode: "", delivery: BRAND.deliveryOptions[1],
+      notes: "", address: "", unitNumber: "", referralCode: "", delivery: BRAND.deliveryOptions[1],
     }));
     // The request runs once. Timeouts never retry a possibly saved order.
     watchOrderRequest(submitOrderRequest(id, order, turnstileToken), (update) => {

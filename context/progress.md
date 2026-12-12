@@ -6,6 +6,15 @@ Architecture baseline and payment discovery.
 
 ## Completed
 
+- 2026-12-12. ORDER-001 implemented locally on `feat/delivery-unit-field` from
+  eccb5c9: separate optional unit input for delivery, shared full-address formatter
+  for saved orders/WhatsApp, and explicit Unit: extraction in admin/Lalamove CSV.
+  No new API fields, backend code, Sheet columns, database migration or live
+  data changes. 215 tests, lint (existing game warning), build and diff checks
+  pass. Firefox desktop/412px fixture verified separate fields, collection
+  hiding, WhatsApp text and dummy submission retaining `Unit: #26-03` without
+  sending an order. Old addresses remain readable. Not deployed.
+
 - 2026-12-12. Extended ADMIN-007 with selected-stop CSV export for the desktop
   Lalamove importer, pickup contact fields, editable customer units and separate
   mobile copy-name/phone/unit buttons. Dummy template import verified all fields

@@ -37,6 +37,8 @@ export function pooledDeliveryText(orders, pickup) {
 }
 
 export function unitFromAddress(address) {
+  const explicit = address.match(/(?:^|\n)Unit:\s*([^\r\n]+)/i);
+  if (explicit) return explicit[1].trim();
   const match = address.match(/(?:#\s*|\bunit\s+)(\d{1,3}\s*-\s*[0-9a-z]{1,8})\b/i);
   return match ? '#' + match[1].replace(/\s/g, '') : '';
 }

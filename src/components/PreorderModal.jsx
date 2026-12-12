@@ -71,6 +71,7 @@ export default function PreorderModal({
         bananaChocolateChips,
         delivery: mustUseCollection ? brand.deliveryOptions[1] : current.delivery,
         address: mustUseCollection ? "" : current.address,
+        unitNumber: mustUseCollection ? "" : current.unitNumber,
       };
     });
   }
@@ -183,6 +184,7 @@ export default function PreorderModal({
                             ...nextForm,
                             delivery: mustUseCollection ? brand.deliveryOptions[1] : current.delivery,
                             address: mustUseCollection ? "" : current.address,
+                            unitNumber: mustUseCollection ? "" : current.unitNumber,
                           };
                         })
                       }
@@ -351,20 +353,37 @@ export default function PreorderModal({
             </div>
             <div className="mt-4">
               {isDelivery ? (
-                <Field label="Your delivery address" hint="Include unit number" htmlFor="order-address">
+                <div className="space-y-4">
+                <Field label="Your delivery address" hint="Street and postal code" htmlFor="order-address">
                   <Input
                     id="order-address"
                     required
                     aria-invalid={fieldInvalid("order-address")}
                     aria-describedby={fieldInvalid("order-address") ? "checkout-guidance" : undefined}
-                    name="street-address"
-                    autoComplete="street-address"
+                    name="address-line1"
+                    autoComplete="address-line1"
+                    maxLength={300}
                     enterKeyHint="next"
                     value={form.address}
                     onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
-                    placeholder="Block, street, postal code, unit number"
+                    placeholder="Block, street and postal code"
                   />
                 </Field>
+                <Field label="Unit number" hint="Optional" htmlFor="order-unit-number">
+                  <Input
+                    id="order-unit-number"
+                    name="address-line2"
+                    autoComplete="address-line2"
+                    maxLength={40}
+                    enterKeyHint="next"
+                    aria-invalid={fieldInvalid('order-unit-number')}
+                    aria-describedby={fieldInvalid('order-unit-number') ? 'checkout-guidance' : undefined}
+                    value={form.unitNumber || ''}
+                    onChange={event => setForm(current => ({ ...current, unitNumber: event.target.value }))}
+                    placeholder="e.g. #26-03"
+                  />
+                </Field>
+                </div>
               ) : (
                 <div id="order-pickup" tabIndex={-1}>
                   <div className="text-sm font-semibold text-ink">Choose a one-hour pickup window</div>
