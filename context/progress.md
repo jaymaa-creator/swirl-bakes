@@ -6,6 +6,25 @@ Architecture baseline and payment discovery.
 
 ## Completed
 
+- 2026-12-12. Extended ADMIN-007 with selected-stop CSV export for the desktop
+  Lalamove importer, pickup contact fields, editable customer units and separate
+  mobile copy-name/phone/unit buttons. Dummy template import verified all fields
+  in Lalamove without booking. Simulated 412px Lalamove layout lacks the import
+  control; mobile/native-app CSV import is not claimed. 212 tests, lint (existing
+  game warning), build and diff checks pass. No backend or production changes.
+
+- 2026-12-12. ADMIN-007 implemented locally on `feat/admin-deliveries`, based on
+  origin/main 074721a, in `/private/tmp/swirl-admin-deliveries`. Added an admin-only
+  Deliveries tab using the existing protected bake-order GET; remembered pickup,
+  encoded Lalamove handoff links, individual copy buttons and selected-stop copy
+  for manual pooling. No backend, public checkout, Sheet or payment changes.
+  All 210 tests pass sequentially; lint passes with the existing game warning;
+  build, generated test Apps Script and diff checks pass. Firefox desktop/390px
+  fixture checks verified layout, pickup persistence/clearing, pooling selection,
+  successful copying and denied clipboard/storage fallbacks. No production
+  deployment or real order/booking. Real Lalamove address matching remains to
+  verify before release; links follow the official documented parameters.
+
 - 2026-11-25. The storefront only shows bundled product cards when the live
   menu supplies a positive price and lists the product as available. This fixes
   the obsolete six-roll card and restores checkout for priced bakes. Local
