@@ -63,6 +63,7 @@ function doPost(event) {
       if (payload.environment !== "production") return jsonResponse({ok:false});
       return jsonResponse(productionCheckoutCommand(payload));
     }
+    if (payload.action === "libraryRead" || payload.action === "libraryEdit") return jsonResponse(adminLibrary(payload));
     if (payload.action === "createProduct") return jsonResponse(createAdminProduct(payload));
     if (payload.action === "calendarRead" || payload.action === "calendarSave") return jsonResponse(adminCalendarCommand(payload));
     if (payload.action === "adminBakeOrders") return jsonResponse(readAdminBakeOrders(payload));
@@ -2280,5 +2281,71 @@ function createAdminProduct(payload) {
     sheet.getRange(next,1,1,width).setValues([row]);
     SpreadsheetApp.flush();
     return result;
+  } finally { lock.releaseLock(); }
+}
+function validLibraryDetails(p) {
+  const safe = (s, size) => typeof s === 'string' && s.length <= size &&
+    !/^[=+@'-]/.test(s.trim()) && !Array.from(s).some(c => c.charCodeAt(0)<32 && c !== '\n');
+  return p && Number.isSafeInteger(p.cents) && p.cents > 0 && p.cents <= 1000000 &&
+    safe(p.description,500) && safe(p.allergens,200);
+}
+
+function adminLibrary(payload) {
+  const editing = payload.action === "libraryEdit";
+  if (!adminOrdersEnvironment(payload) || (!editing && payload.action !== "libraryRead")) return {ok:false};
+  if (editing && (typeof payload.id !== "string" || !/^[a-z0-9][a-z0-9_-]{0,99}$/i.test(payload.id) ||
+      typeof payload.previous !== "string" || payload.previous.length > 6000 || !validLibraryDetails(payload.details))) return {ok:false};
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  let saved = false;
+  try {
+    const book = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const products = [];
+    let target;
+    for (const kind of ["bake","merch"]) {
+      const sheet = book.getSheetByName(kind === "bake" ? MENU_SETTINGS_SHEET_NAME : MERCH_SHEET_NAME);
+      if (!sheet && kind === "merch") continue;
+      const rows = sheet.getDataRange().getValues();
+      const headers = (rows.shift() || []).map(normalizeHeader);
+      const required = ["product_id","product_name","price_sgd","image_url"];
+      if (kind === "bake") required.push("description","allergens");
+      if (required.some(key=>headers.filter(h=>h===key).length!==1)) return {ok:false};
+      rows.forEach((row,index)=>{
+        const value = key=>row[headers.indexOf(key)] ?? "";
+        const id = String(value("product_id")).trim();
+        if (!id) return;
+        const name = String(value("product_name") || id);
+        const per = String(value("per"));
+        const details = {cents:Math.round(Number(value("price_sgd"))*100)||0,
+          description:String(value("description")),allergens:String(value("allergens"))};
+        const product = {id,kind,name,per,imageUrl:String(value("image_url")).trim(),...details,
+          previous:JSON.stringify([name,per,details])};
+        products.push(product);
+        if (editing && id === payload.id && kind === "bake") target = {sheet,headers,row:index+2,product};
+      });
+    }
+    for (const p of products) p.duplicate = products.some(q=>q!==p && q.id.toLowerCase()===p.id.toLowerCase());
+    if (!editing) return {ok:true,products};
+    if (!target || target.product.duplicate) return {ok:false,conflict:true};
+    const {sheet,headers,row,product} = target;
+    const {cents,description,allergens} = payload.details;
+    const next = JSON.stringify([product.name,product.per,{cents,description,allergens}]);
+    if (product.previous !== next) {
+      if (product.previous !== payload.previous) return {ok:false,conflict:true};
+      const edits = [["price_sgd",cents/100,product.cents/100],["description",description,product.description],
+        ["allergens",allergens,product.allergens]].filter(([,a,b])=>a!==b)
+        .map(([key,value])=>({cell:sheet.getRange(row,headers.indexOf(key)+1),value}));
+      if (edits.some(edit=>edit.cell.getFormula())) return {ok:false,conflict:true};
+      edits.forEach(edit=>edit.cell.setValue(edit.value));
+      SpreadsheetApp.flush();
+      Object.assign(product,{cents,description,allergens,previous:next});
+    }
+    saved = true;
+    clearMenuCache();
+    if (!publishMenuSnapshot().ok) throw Error("Publication pending");
+    return {ok:true,saved,products};
+  } catch (error) {
+    if (saved) queueMenuSnapshotSync(MENU_SETTINGS_SHEET_NAME);
+    return {ok:false,saved};
   } finally { lock.releaseLock(); }
 }

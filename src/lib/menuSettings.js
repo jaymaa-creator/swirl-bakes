@@ -1,5 +1,5 @@
 const DEFAULT_MAX_QUANTITY = 3;
-const DEFAULT_PRODUCT_IMAGES = {
+export const DEFAULT_PRODUCT_IMAGES = {
   "cinnamon-swirls": "/cinnamon-rolls-opt.webp",
   "banana-cake": "/banana-bread-slices.webp",
   "tote-bag": "/tote-bag.webp",
