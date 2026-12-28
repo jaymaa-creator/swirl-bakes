@@ -63,6 +63,7 @@ function doPost(event) {
       if (payload.environment !== "production") return jsonResponse({ok:false});
       return jsonResponse(productionCheckoutCommand(payload));
     }
+    if (payload.action === "createProduct") return jsonResponse(createAdminProduct(payload));
     if (payload.action === "calendarRead" || payload.action === "calendarSave") return jsonResponse(adminCalendarCommand(payload));
     if (payload.action === "adminBakeOrders") return jsonResponse(readAdminBakeOrders(payload));
     if (payload.action === "adminUpdateBakeOrder") return jsonResponse(updateAdminBakeOrder(payload));
@@ -1308,6 +1309,7 @@ function readMenuSettings(forceRefresh, batchKey, spreadsheet, calendar, useTest
 
   const plan = activeCalendar.find(entry => entry.date === resolvedBatchKey);
   const selected = plan?.productIds ? new Set(plan.productIds) : null;
+  const specials = Array.isArray(plan?.specialProductIds) ? new Set(plan.specialProductIds) : null;
   const products = values
     .map((row) => {
       const id = String(row[column.product_id] || "").trim();
@@ -1327,7 +1329,7 @@ function readMenuSettings(forceRefresh, batchKey, spreadsheet, calendar, useTest
         productName: String(row[column.product_name] || row[column.product] || productNameFromId(id)).trim(),
         priceSgd: row[column.price_sgd],
         available,
-        special: available && parseOptionalBoolean(row[column.special]),
+        special: available && (specials ? specials.has(id) : parseOptionalBoolean(row[column.special])),
         maxQuantity: row[column.max_quantity],
         batchLimit,
         soldQuantity,
@@ -1575,6 +1577,8 @@ function readBakeCalendar(spreadsheet) {
     const entry = { date: key, open: parseBoolean(row[openColumn]) };
     const selection = row[column.product_ids];
     if (selection) entry.productIds = JSON.parse(selection);
+    const specials = row[column.special_product_ids];
+    if (specials) entry.specialProductIds = JSON.parse(specials);
     byDate.set(key, entry);
   });
 
@@ -2172,7 +2176,7 @@ function adminCalendarCommand(payload) {
     const dates = readBakeCalendar(book);
     const products = readMenuSettings(true, "", book, dates.map(d=>({date:d.date,open:d.open})), environment === "test")
       .filter(p => p.kind !== "merch")
-      .map(p => ({id:p.id, name:p.productName, image:p.imageUrl || "", available:p.available, price:Number(p.priceSgd)}));
+      .map(p => ({id:p.id, name:p.productName, image:p.imageUrl || "", available:p.available, special:p.special === true, price:Number(p.priceSgd)}));
     const count = {};
     const orders = book.getSheetByName(ORDERS_SHEET_NAME).getDataRange().getValues();
     const headers = orders.shift().map(normalizeHeader);
@@ -2188,7 +2192,13 @@ function adminCalendarCommand(payload) {
         new Set(productIds).size !== productIds.length || productIds.some(id => products.filter(p=>p.id===id && p.price>0).length !== 1) ||
         (open && !productIds.length)) return {ok:false,error:"Invalid bake selection."};
     const old = dates.find(d=>d.date===date) || null;
-    const desired = {date,open,productIds};
+    const specialProductIds = payload.specialProductIds === undefined
+      ? (old?.specialProductIds ?? products.filter(p=>p.special).map(p=>p.id)).filter(id=>productIds.includes(id))
+      : payload.specialProductIds;
+    if (!Array.isArray(specialProductIds) || specialProductIds.length > 300 ||
+        new Set(specialProductIds).size !== specialProductIds.length || specialProductIds.some(id=>!productIds.includes(id)))
+      return {ok:false,error:"Specials must be selected products."};
+    const desired = {date,open,productIds,specialProductIds};
     if (JSON.stringify(old) !== JSON.stringify(desired)) {
       if (JSON.stringify(old) !== payload.previous || (!open && payload.reservations !== (count[date] || 0)))
         return {ok:false,error:"The bake changed. Refresh before publishing."};
@@ -2197,12 +2207,15 @@ function adminCalendarCommand(payload) {
       const d = names.indexOf("date"), o = names.indexOf("open");
       if (d < 0 || o < 0) return {ok:false,error:"Check the Calendar date and open headings."};
       let ids = names.indexOf("product_ids");
-      if (ids < 0) { ids = names.length; calendar.getRange(1,ids+1).setValue("product_ids"); }
+      if (ids < 0) { ids = names.length; names.push("product_ids"); calendar.getRange(1,ids+1).setValue("product_ids"); }
+      let specials = names.indexOf("special_product_ids");
+      if (specials < 0) { specials = names.length; calendar.getRange(1,specials+1).setValue("special_product_ids"); }
       const matches = rows.map((row,i)=>adminBakeDate(row[d])===date ? i+2 : 0).filter(Boolean);
       if (matches.length > 1) return {ok:false,error:"Duplicate Calendar dates need review."};
       const row = matches[0] || calendar.getLastRow()+1;
       if (!matches.length) calendar.getRange(row,d+1).setValue(new Date(date+"T12:00:00+08:00"));
       calendar.getRange(row,ids+1).setValue(JSON.stringify(productIds));
+      calendar.getRange(row,specials+1).setValue(JSON.stringify(specialProductIds));
       calendar.getRange(row,o+1).setValue(open ? "yes" : "no");
       SpreadsheetApp.flush();
     }
@@ -2215,5 +2228,57 @@ function adminCalendarCommand(payload) {
       queueMenuSnapshotSync(BAKE_CALENDAR_SHEET_NAME);
       return {ok:false,saved:true,error:"Saved in Calendar. Storefront publication is pending and will retry."};
     }
+  } finally { lock.releaseLock(); }
+}
+
+function validCatalogProduct(p) {
+  const safe = (s, limit) => typeof s === 'string' && s === s.trim() &&
+    s.length <= limit && !/^[=+@'-]/.test(s) && !Array.from(s).some(ch=>ch.charCodeAt(0)<32);
+  return p && safe(p.name, 64) && /[a-z0-9]/i.test(p.name) && !p.name.includes(',') &&
+    safe(p.per, 40) && !!p.per && !p.per.includes(',') &&
+    safe(p.description, 500) && safe(p.allergens, 200) &&
+    Number.isSafeInteger(p.cents) && p.cents > 0 && p.cents <= 1000000 &&
+    Number.isSafeInteger(p.limit) && p.limit >= 1 && p.limit <= 10000 &&
+    Number.isSafeInteger(p.max) && p.max >= 1 && p.max <= Math.min(99, p.limit);
+}
+
+function createAdminProduct(payload) {
+  const p = payload.product;
+  if (!adminOrdersEnvironment(payload) || !validCatalogProduct(p)) return {ok:false};
+  const id = p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  if (!id || /^(constructor|prototype)$/.test(id)) return {ok:false,conflict:true};
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const book = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = book.getSheetByName(MENU_SETTINGS_SHEET_NAME);
+    const rows = sheet.getDataRange().getValues();
+    const headers = rows.shift().map(normalizeHeader);
+    const fields = {product_id:id, product_name:p.name, price_sgd:p.cents/100, per:p.per,
+      max_quantity:p.max, batch_limit:p.limit, description:p.description, allergens:p.allergens,
+      available:false, test_available:false, special:false};
+    const keys = Object.keys(fields);
+    if (keys.some(k=>headers.filter(h=>h===k).length!==1)) return {ok:false};
+    const merch = book.getSheetByName(MERCH_SHEET_NAME);
+    if (merch) {
+      const list = merch.getDataRange().getValues();
+      const col = list.shift().map(normalizeHeader).indexOf("product_id");
+      if (col < 0 || list.some(r=>String(r[col]).trim().toLowerCase()===id)) return {ok:false,conflict:true};
+    }
+    const matches = rows.filter(r=>String(r[headers.indexOf("product_id")]).trim().toLowerCase()===id ||
+      String(r[headers.indexOf("product_name")]).trim().toLowerCase()===p.name.toLowerCase());
+    const result = {ok:true,product:{id,name:p.name,price:p.cents/100}};
+    if (matches.length) {
+      return matches.length===1 && keys.every(k=>matches[0][headers.indexOf(k)]===fields[k])
+        ? result : {ok:false,conflict:true};
+    }
+    // Only populate catalogue columns on a fresh row. Leave cost calculations alone.
+    const width = Math.max(...keys.map(k=>headers.indexOf(k)))+1;
+    const row = headers.slice(0,width).map(h=>fields[h] ?? "");
+    const next = sheet.getLastRow()+1;
+    if (next > sheet.getMaxRows()) sheet.insertRowAfter(next-1);
+    sheet.getRange(next,1,1,width).setValues([row]);
+    SpreadsheetApp.flush();
+    return result;
   } finally { lock.releaseLock(); }
 }

@@ -140,3 +140,28 @@ npm test
 npm run lint
 npm run build
 ```
+
+
+## Schedule products and specials in admin (ADMIN-007, local implementation)
+
+In Bake calendar, choose a Saturday, tick Open for orders, select its products,
+and tick Special beside any featured products. The preview labels each special.
+Publish Saturday saves that date’s selection to Calendar and publishes its menu.
+New dates copy the prior open bake once. Removing a product clears its special.
+Prices and batch limits still use Products; this change covers date curation.
+
+Calendar.special_product_ids is an additive JSON array column, alongside the
+existing product_ids. A blank cell uses the legacy Products.special flags;
+[] explicitly means no specials for that date. Product IDs remain unchanged.
+Do not delete notes or unrelated Calendar columns when adding the new column.
+Apps Script must be updated before the frontend so the new field is understood.
+Verify the actual production/test Sheet headings and publication endpoints before
+release; the new column and publish retry still need an isolated live rehearsal.
+
+The ledger is written before menu publication. A pending-publication error means
+the ledger saved but storefront confirmation failed. Retry the same plan; the
+existing compare-and-save logic avoids another row. If another admin has edited
+the date, refresh before changing it. Old frontend commands preserve saved date
+specials. Rolling back Apps Script restores global Products.special behaviour,
+so review upcoming special selections before reverting. No live rollout has
+been performed for ADMIN-007.

@@ -197,7 +197,6 @@ function BakesLandingPage() {
     clearMerchWithoutBakes(typeof update === "function" ? update(current) : update, menu)
   );
   const bakeMenu = menu.filter((item) => item.kind !== "merch");
-  const merchMenu = menu.filter((item) => item.kind === "merch");
 
   const selectedBatchKey = menuStatus === "ready" && resolvedBatchKey ? resolvedBatchKey : "";
   const selectedBakeDate = selectedBatchKey ? fromSingaporeDateKey(selectedBatchKey) : null;
@@ -429,18 +428,6 @@ function BakesLandingPage() {
           onShowFollowingBatch={showFollowingBatch}
           canOrderFollowingBatch={Boolean(followingBatchKey)}
         />
-
-        {menuStatus === "ready" && merchMenu.length > 0 ? (
-          <MenuSection
-            merch
-            menu={merchMenu}
-            quantityOptions={QUANTITY_OPTIONS}
-            form={orderForm}
-            setForm={updateBasketForm}
-            menuStatus={menuStatus}
-            hasSelectedBakes={hasSelectedBakes}
-          />
-        ) : null}
 
         {!mobile && <InstagramReelSection brand={BRAND} />}
 

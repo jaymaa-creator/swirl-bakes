@@ -1,10 +1,36 @@
 # Progress
 
+
 ## Current Phase
 
 Architecture baseline and payment discovery.
 
 ## Completed
+
+- 2026-12-28. ADMIN-007/008 deployed on test only, Worker
+  a7c64f0f-c111-4ebc-9f62-f587f15c15cd and isolated Apps Script v25.
+  234 tests, lint (existing game warning), build and test smoke passed.
+  Chrome verified Yes, new product and picker. Test Products row 13 holds
+  TEST Lemon Loaf 2812 with availability off. No Saturday published.
+  Source against dc8c181 including checkout swag in docs/calendar-test-release.patch.
+  Previous test Worker 8309b99b-9ce3-4b38-aca7-92c71b4ef1c6 and script v24.
+
+- 2026-12-28. ADMIN-008 implemented locally on top of ADMIN-007. Direct
+  Saturday Yes/No, separate drafts, validated Products append and retry.
+  Chrome sample flows passed at 390 and 1440px. Full suite passed (233),
+  with 12 focused checks after validation cleanup. Live headings checked
+  read-only. No deployment or live product writes. Combined patch against
+  dc8c181 in docs/admin-calendar-products.patch replaces the ADMIN-007 patch.
+
+- 2026-12-22. ADMIN-007 local implementation: date-specific specials in the
+  existing bake calendar, independent copy-forward and preview, additive
+  Calendar.special_product_ids ledger field, Worker/Apps Script validation,
+  legacy defaults and safe retries. Isolated source:
+  `/private/tmp/swirl-curation-20261222`, based on main dc8c181. Full suite,
+  lint and build pass; browser host unavailable, so rendered UI and live
+  isolated Sheet/publication rehearsal remain pending. No deployment or live
+  data changes. Prices and batch capacities remain managed in Products.
+
 
 - 2026-12-12. ORDER-001 implemented locally on `feat/delivery-unit-field` from
   eccb5c9: separate optional unit input for delivery, shared full-address formatter
