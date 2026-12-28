@@ -43,7 +43,7 @@ export default function AdminPage() {
             <button className={`rounded-full px-5 py-2 ${tab === 'deliveries' ? 'bg-brandBrown text-white' : 'border border-line'}`} aria-pressed={tab === 'deliveries'} onClick={() => setTab('deliveries')}>Deliveries</button>
             <button className={`rounded-full px-5 py-2 ${tab === 'calendar' ? 'bg-brandBrown text-white' : 'border border-line'}`} aria-pressed={tab === 'calendar'} onClick={() => setTab('calendar')}>Bake calendar</button>
             {session.reportsEnabled && <button className={`rounded-full px-5 py-2 ${tab === 'sales' ? 'bg-brandBrown text-white' : 'border border-line'}`} aria-pressed={tab === 'sales'} onClick={() => setTab('sales')}>Sales & customers</button>}
-            <button className={`rounded-full px-5 py-2 ${tab === 'menu' ? 'bg-brandBrown text-white' : 'border border-line'}`} aria-pressed={tab === 'menu'} onClick={() => setTab('menu')}>Menu & photos</button>
+            <button className={`rounded-full px-5 py-2 ${tab === 'menu' ? 'bg-brandBrown text-white' : 'border border-line'}`} aria-pressed={tab === 'menu'} onClick={() => setTab('menu')}>Product library</button>
             <button className={`rounded-full px-5 py-2 ${tab === 'stock' ? 'bg-brandBrown text-white' : 'border border-line'}`} aria-pressed={tab === 'stock'} onClick={() => setTab('stock')}>Stock check</button>
           </nav>
           {tab === 'calendar' && <BakeCalendar />}
@@ -51,7 +51,7 @@ export default function AdminPage() {
           {tab === 'bake' && <BakeOrders />}
           {tab === 'deliveries' && <Suspense fallback={<p className="mt-8" role="status">Loading delivery tools…</p>}><Deliveries key={session.environment} environment={session.environment} /></Suspense>}
           {session.reportsEnabled && <div hidden={tab !== 'sales'}><SalesReport environment={session.environment} /></div>}
-          <div hidden={tab !== 'menu'}><MenuPhotos environment={session.environment} /></div>
+          {tab === 'menu' && <MenuPhotos environment={session.environment} />}
         </>}
       </section>
       <a href="/" className="text-sm underline underline-offset-4">View storefront</a>

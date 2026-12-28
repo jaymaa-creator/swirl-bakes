@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-28 · Product library on test
+
+Admin now lists off-sale bakes, edits prices, descriptions and allergens, and supports photos and new bakes. No date-specific stock controls. Test Apps Script v26 and Worker d6d6d77f deployed from isolated main 03c72bf. Verified an off-sale description edit in Products row 13, duplicate protection in the UI, 238 tests and storefront smoke checks. Production unchanged.
+
 
 ## Current Phase
 
