@@ -13,8 +13,8 @@ function inventoryHarness() {
     ["Confirmed", "2026-09-26", "Cinnamon Rolls (box of 3) x4"],
   ];
   const products = [
-    ["product_id", "Product Name", "batch_limit", "available", "max_quantity"],
-    ["cinnamon-rolls", "Cinnamon Rolls", 6, true, 3],
+    ["product_id", "Product Name", "batch_limit", "available", "max_quantity", "special"],
+    ["cinnamon-rolls", "Cinnamon Rolls", 6, true, 3, true],
     ["banana-bread", "Banana Cake", 4, true, 2],
   ];
   const spreadsheet = { getSheetByName: (name) => {
@@ -85,4 +85,19 @@ test("a saved Saturday selection survives a full rebuild without changing the ot
   assert.equal(read(plans[0].date)[1].available,true);
   assert.equal(read(plans[0].date)[0].remainingQuantity,1);
   assert.equal(read(plans[1].date)[0].available,true);
+});
+
+test("date specials override global flags, explicit empty clears, and rebuilds preserve stock and other dates", () => {
+  const {context,spreadsheet} = inventoryHarness();
+  const plans = [{date:"2026-09-19",open:true,productIds:["cinnamon-rolls","banana-bread"],specialProductIds:["banana-bread"]},{date:"2026-09-26",open:true}];
+  const read = date => context.readMenuSettings(true,date,spreadsheet,plans,false);
+  assert.equal(read(plans[0].date)[1].special,true);
+  assert.equal(read(plans[0].date)[0].special,false);
+  assert.equal(read(plans[1].date)[1].special,false);
+  assert.equal(read(plans[1].date)[0].special,true);
+  assert.equal(read(plans[0].date)[0].remainingQuantity,1);
+  plans[0].specialProductIds=[];assert.equal(read(plans[0].date)[1].special,false);
+  plans[0].specialProductIds=['banana-bread'];plans[0].productIds=['cinnamon-rolls'];
+  assert.equal(read(plans[0].date)[1].special,false);
+  plans[0].open=false;assert.equal(read(plans[0].date)[0].available,false);
 });

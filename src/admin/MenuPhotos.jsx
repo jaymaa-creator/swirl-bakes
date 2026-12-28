@@ -84,7 +84,7 @@ export default function MenuPhotos({ environment = 'test' }) {
       <div><p className="text-sm font-semibold text-brandBrown">{environment === 'production' ? 'Live workspace' : 'Test workspace'}</p><h2 id="menu-heading" className="font-display text-3xl">Active menu</h2></div>
       <button className="underline disabled:opacity-50" onClick={refresh} disabled={!!busy || !!draft || !!editing}>Refresh menu</button>
     </div>
-    <p className="mt-3 text-inkMuted">Update photos here. Prices, stock and availability are still managed in Google Sheets.</p>
+    <p className="mt-3 text-inkMuted">Update photos here. Choose availability and specials by date in Bake calendar. Prices and stock limits are managed in Google Sheets.</p>
     {menu && <p className="mt-2 text-sm text-inkMuted">Bake: {menu.batchKey || menu.defaultBatch || 'No scheduled bake'} · {products.length} products · Photos apply to every bake date.</p>}
     {error && <p role="alert" className="mt-5 rounded-xl border border-red-300 bg-white p-4">{error}</p>}
     <div role="status" aria-live="polite" className="mt-4">{busy || message || (!menu && !error ? 'Loading current menu…' : '')}</div>

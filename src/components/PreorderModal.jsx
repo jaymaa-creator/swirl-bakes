@@ -1,3 +1,4 @@
+import CheckoutSwag from "./CheckoutSwag";
 import { useState, useEffect, useRef } from "react";
 import { formatSgDate, fromSingaporeDateKey, getCutoffForSaturday } from "../lib/dates";
 import {
@@ -150,7 +151,7 @@ export default function PreorderModal({
           </div>
         ) : (
           <div className="mt-3 grid gap-3">
-          {menu.map((m) => {
+          {menu.filter(item=>item.kind!=="merch").map((m) => {
             const quantityChoices = m.quantityOptions || quantityOptions;
             const isAvailable = m.available !== false;
 
@@ -305,6 +306,11 @@ export default function PreorderModal({
           </section>
 
           {!mobile && itemEditor}
+
+          {menuStatus === "ready" && <CheckoutSwag
+            menu={menu.filter(item=>item.kind==="merch")} items={form.items}
+            hasBakes={hasSelectedBakes(menu,form.items)} quantityOptions={quantityOptions}
+            onQuantityChange={setItemQuantity} />}
 
           <section id="order-delivery" tabIndex={-1} className="rounded-card border border-line bg-cream p-4 sm:p-5">
             <div className="text-xs font-semibold uppercase tracking-[0.18em] text-brandBrown">2. Delivery method</div>
