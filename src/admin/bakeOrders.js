@@ -31,6 +31,7 @@ export function validateBakeOrders(data, environment) {
     }
     if (row.amountCents !== null && (!Number.isSafeInteger(row.amountCents) || row.amountCents < 0 || row.amountCents > 100000000)) throw new Error('Invalid amount');
     result.amountCents = row.amountCents;
+    result.basketEditable = row.basketEditable === true;
     if (row.deliveryCostCents !== null && (!Number.isSafeInteger(row.deliveryCostCents) || row.deliveryCostCents < 0 || row.deliveryCostCents > 100000000)) throw new Error('Invalid delivery cost');
     if (typeof row.deliveryCostInvalid !== 'boolean') throw new Error('Invalid delivery cost state');
     result.deliveryCostCents = row.deliveryCostCents;

@@ -1,5 +1,5 @@
 // Environment selection is supplied by the two dedicated Worker entry points.
-import { normalizeOrderRequest, orderFingerprint, validateOrderAgainstMenu, verifyTurnstile } from "./worker.js";
+import { saveMenuSnapshotBundle, normalizeOrderRequest, orderFingerprint, validateOrderAgainstMenu, verifyTurnstile } from "./worker.js";
 import { getCurrentBatchKey } from "./lib/batchSelection.js";
 import { productionPayments, testPayments, paymentItemsForOrder } from "./paynowPayments.js";
 import { COLLECTION_OPTION } from "./config/orderPolicy.js";
@@ -32,13 +32,23 @@ export async function publishCheckout(db, snapshot) {
     ),
     bind(
       db,
-      `UPDATE checkout_orders SET reserved=NULL,ledger_row=NULL,delivered=1 WHERE reserved IS NOT NULL
+      // Use the ledger amount on recovery too, including a lost edit acknowledgement.
+      `UPDATE checkout_orders AS o SET reserved=NULL,ledger_row=NULL,delivered=1,
+        token=CASE WHEN json_extract(o.reserved,'$.editUntil') IS NOT NULL
+          AND json_extract(j.value,'$.amountDueSgd') != json_extract(o.receipt,'$.amountDueSgd')
+          THEN '' ELSE o.token END,
+        receipt=CASE WHEN json_extract(o.reserved,'$.editUntil') IS NOT NULL
+          AND json_extract(j.value,'$.amountDueSgd') != json_extract(o.receipt,'$.amountDueSgd')
+          THEN json_set(json_remove(o.receipt,'$.paynow'),'$.amountDueSgd',json_extract(j.value,'$.amountDueSgd'))
+          ELSE o.receipt END
+      FROM json_each(?) j WHERE o.reserved IS NOT NULL
+      AND COALESCE(json_extract(o.reserved,'$.editUntil'),0) < ?
       AND (SELECT captured FROM checkout_baseline WHERE id=1)=?
-      AND EXISTS (SELECT 1 FROM json_each(?) j WHERE j.key=checkout_orders.request_id
-        AND json_extract(j.value,'$.fingerprint')=checkout_orders.fingerprint
-        AND json_extract(j.value,'$.orderNumber')=json_extract(checkout_orders.receipt,'$.orderNumber'))`,
-      snapshot.captured,
+      AND j.key=o.request_id AND json_extract(j.value,'$.fingerprint')=o.fingerprint
+      AND json_extract(j.value,'$.orderNumber')=json_extract(o.receipt,'$.orderNumber')`,
       JSON.stringify(snapshot.existing),
+      snapshot.captured,
+      snapshot.captured,
     ),
   ]);
 }
@@ -67,7 +77,7 @@ function overlay(state) {
   const snapshot = state.snapshot;
   const used = new Set();
   for (const hold of state.pending) {
-    if (snapshot.customers) {
+    if (snapshot.customers && !hold.editUntil) {
       snapshot.customers[hold.customerKey] = hold.referralCode;
       snapshot.seen[hold.customerKey] = true;
     }
@@ -113,6 +123,25 @@ export async function refreshCheckout(env) {
     throw Error("Checkout ledger identity mismatch");
   if (env.productionCheckout && (!result.checkout?.writerActive || !Number.isSafeInteger(result.checkout.sequence))) throw Error("Production writer not active");
   await publishCheckout(env.PAYMENT_ORDERS, result.checkout);
+  if (env.MENU_SNAPSHOT?.put) {
+    try { await mirrorMenu(env); }
+    catch {
+      // A KV throttle must never fail a saved order. Retry on the next scheduled flush.
+      await env.PAYMENT_ORDERS.prepare("UPDATE checkout_baseline SET snapshot=json_set(snapshot,'$.kvPending',1) WHERE id=1 AND captured=?")
+        .bind(result.checkout.captured).run();
+    }
+  }
+}
+
+// Read the latest accepted inventory (including any outstanding reservations).
+// Only the normalised menu goes into KV. Never send ledger, customer or receipt data.
+async function mirrorMenu(env) {
+  const bundle = await checkoutMenu(env.PAYMENT_ORDERS);
+  if (!bundle) throw Error("No checkout menu");
+  const kv = env.productionCheckout || env.ISOLATED_TEST_BACKEND ? env.MENU_SNAPSHOT :
+    {put:(key,value)=>env.MENU_SNAPSHOT.put("isolated-test:"+key,value)};
+  if (!await saveMenuSnapshotBundle({MENU_SNAPSHOT:kv},bundle.snapshots,bundle.currentBatch))
+    throw Error("Invalid checkout menu");
 }
 
 export async function flushCheckout(env) {
@@ -147,8 +176,14 @@ export async function flushCheckout(env) {
   const remaining = await db
     .prepare("SELECT 1 AS awaiting FROM checkout_orders WHERE reserved IS NOT NULL AND delivered=1 LIMIT 1")
     .first();
-  if (remaining || !(await db.prepare("SELECT captured FROM checkout_baseline WHERE id=1").first())?.captured)
-    await refreshCheckout(env);
+  if (remaining) return refreshCheckout(env);
+  const base = await db.prepare("SELECT captured,json_extract(snapshot,'$.kvPending') AS kvPending FROM checkout_baseline WHERE id=1").first();
+  if (!base?.captured) return refreshCheckout(env);
+  if (base.kvPending) {
+    await mirrorMenu(env);
+    await db.prepare("UPDATE checkout_baseline SET snapshot=json_remove(snapshot,'$.kvPending') WHERE id=1 AND captured=?")
+      .bind(base.captured).run();
+  }
 }
 
 function replay(row, fingerprint) {
@@ -157,7 +192,7 @@ function replay(row, fingerprint) {
     : reply({ ok: false, error: "This request ID was already used for different order details" }, 409);
 }
 
-async function accept(env, ctx, normalized, fingerprint) {
+async function accept(env, ctx, normalized, fingerprint, manual = false) {
   const db = env.PAYMENT_ORDERS;
   const { requestId, order } = normalized;
   const key = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(order.phone.replace(/\D/g, "")));
@@ -177,11 +212,13 @@ async function accept(env, ctx, normalized, fingerprint) {
         ...old,
         fingerprint: undefined,
         duplicate: true,
-        paynow: await payments(env).issueShort({ ok: true, ...old }, env),
+        paynow: manual ? undefined : await payments(env).issueShort({ ok: true, ...old }, env),
       });
     }
     const menu = s.bundle.snapshots[order.bakeWindow];
     const validation = validateOrderAgainstMenu(order, menu);
+    if (manual && order.lineItems.some(line => menu?.products.filter(p=>p.id===line.productId).length !== 1))
+      return reply({error:"A selected product is missing or has a duplicate ID."},409);
     if (validation.error || order.bakeWindow < getCurrentBatchKey() || order.bakeWindow < s.bundle.currentBatch)
       return reply(
         {
@@ -204,7 +241,7 @@ async function accept(env, ctx, normalized, fingerprint) {
       order.referralCode &&
       Object.keys(s.customers).find((k) => k !== customerKey && s.customers[k] === order.referralCode);
     const credit =
-      qualifies && !referrer && s.credits.find((c) => c.key === customerKey && c.expires > Date.now());
+      !manual && qualifies && !referrer && s.credits.find((c) => c.key === customerKey && c.expires > Date.now());
     let referralCode = s.customers[customerKey];
     while (!referralCode || (!s.customers[customerKey] && Object.values(s.customers).includes(referralCode)))
       referralCode = "SG" + crypto.randomUUID().slice(0, 6).toUpperCase();
@@ -219,21 +256,24 @@ async function accept(env, ctx, normalized, fingerprint) {
       amountDueSgd: (Math.round(accepted.totalSgd * 100) - (referrer || credit ? 500 : 0)) / 100,
     };
     const now = Date.now();
-    const signed = await payments(env).issue(
+    const signed = manual ? null : await payments(env).issue(
       result,
       secret(env),
       Math.floor(now / 1000),
       paymentItemsForOrder(order, menu),
     );
-    if (!signed) return unavailable();
+    if (!manual && !signed) return unavailable();
     const paymentId = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))))
       .replaceAll("+", "-")
       .replaceAll("/", "_")
       .replace(/=+$/, "");
-    const short = new URL(signed.url);
-    const token = short.hash.slice(1);
-    short.hash = "s." + paymentId;
-    result.paynow = { ...signed, url: short.href };
+    let token = "";
+    if (signed) {
+      const short = new URL(signed.url);
+      token = short.hash.slice(1);
+      short.hash = "s." + paymentId;
+      result.paynow = { ...signed, url: short.href };
+    }
     const hold = {
       batch: order.bakeWindow,
       items: Object.fromEntries(order.lineItems.map((l) => [l.productId, l.quantity])),
@@ -284,6 +324,7 @@ async function accept(env, ctx, normalized, fingerprint) {
         continue;
       throw error;
     }
+    if (manual) return reply(result);
     ctx.waitUntil(
       flushCheckout(env).catch(() =>
         console.error("Checkout ledger sync pending; scheduled retry will follow"),
@@ -330,4 +371,20 @@ export async function checkout(request, env, ctx) {
   const response = await accept(env, ctx, normalized, await orderFingerprint(normalized.order));
   response.headers.set("Server-Timing", `checkout;dur=${(performance.now() - started).toFixed(1)}`);
   return response;
+}
+
+// Admin requests use the checkout transaction and retry queue, without initiating payment.
+export async function manualOrder(env, normalized) {
+  const fingerprint = await orderFingerprint({source:"admin",order:normalized.order});
+  const response = await accept(env,null,normalized,fingerprint,true);
+  if (!response.ok) return response;
+  const result = await response.json();
+  try { await flushCheckout(env); } catch { /* Scheduled sync retains the reservation. */ }
+  const row = await bind(env.PAYMENT_ORDERS,"SELECT delivered FROM checkout_orders WHERE request_id=?", normalized.requestId).first();
+  return reply({ok:true,orderNumber:result.orderNumber,amountDueSgd:result.amountDueSgd,pending:row?.delivered!==1});
+}
+
+export async function inventoryForEdit(db) {
+  const state = await readState(db,undefined,true);
+  return {revision:state.revision,menus:state.snapshot ? overlay(state).bundle.snapshots : {}};
 }

@@ -1,5 +1,11 @@
 # Progress
 
+## ADMIN-010 · 29 Dec 2026
+
+Deployed on isolated test only from main 9929540. Worker 9491f066-6bc5-4b28-b5cd-1c01376eb757 and test Apps Script v27.
+Verified an unpaid manual order in Orders row 52, then amended the same reference from one box for pickup to two for delivery at S$46. The labelled test order remains for review.
+D1, KV and the public menu all showed four remaining. KV now refreshes from reconciled inventory and retries failed writes. 244 tests passed, build and lint passed with the existing game warning. Live smoke passed via Node DNS resolve4 after local hostname lookup failures. No production release.
+
 ## 2026-12-28 · Product library on test
 
 Admin now lists off-sale bakes, edits prices, descriptions and allergens, and supports photos and new bakes. No date-specific stock controls. Test Apps Script v26 and Worker d6d6d77f deployed from isolated main 03c72bf. Verified an off-sale description edit in Products row 13, duplicate protection in the UI, 238 tests and storefront smoke checks. Production unchanged.

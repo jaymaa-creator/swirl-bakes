@@ -1,3 +1,4 @@
+import { handleOrderEditor } from './orderEditor.js';
 import { handleLibrary } from './library.js';
 import { handleCalendar } from './calendar.js';
 import { handleAdminStock } from './stock.js';
@@ -41,6 +42,7 @@ export async function handleAdmin(request, env, loadMenu) {
   }
   if (path === '/api/admin/calendar') return handleCalendar(request, env);
   if (path === '/api/admin/stock') return handleAdminStock(request, env, loadMenu);
+  if (path === '/api/admin/order-editor') return handleOrderEditor(request,env);
   if (path === '/api/admin/bake-orders') return handleBakeOrders(request, env);
   if (path === '/api/admin/reports') return handleReports(request, env);
   if (['/api/admin/menu', '/api/admin/photos/upload', '/api/admin/photos/publish'].includes(path)) return handlePhotos(request, env, loadMenu, payload.email);
