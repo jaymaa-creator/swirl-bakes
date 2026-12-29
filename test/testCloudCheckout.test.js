@@ -348,3 +348,87 @@ test("concurrent startup menu reads share one probe and keep serving the publish
   assert.equal(probes,1);
   assert.equal((await db.prepare("SELECT captured FROM checkout_baseline").first()).captured,0);
 });
+
+import {handleOrderEditor,holdAmendment,editorProducts} from '../src/admin/orderEditor.js';
+import {originalBasket,quote} from '../src/admin/editorModel.js';
+function adminRequest(env,body,origin=host) {
+  return handleOrderEditor(new Request(host+'/api/admin/order-editor',{method:'POST',
+    headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(body)}),
+    {...env,ISOLATED_TEST_BACKEND:true,ORDER_WEBHOOK_SECRET:env.TEST_ORDER_WEBHOOK_SECRET,ORDER_SHEET_WEBHOOK_URL:env.TEST_APPS_SCRIPT_URL});
+}
+
+test('manual order uses checkout stock and ledger once without payment or credit',async t=>{
+  const f=await setup(t,fixture(2));
+  f.resume();
+  const payload={change:'create',requestId:crypto.randomUUID(),order:order(2)};
+  assert.equal((await adminRequest(f.env,payload,'https://swirlgirl.sg')).status,403);
+  assert.equal((await adminRequest(f.env,{...payload,order:{...order(),quotedTotalSgd:1}})).status,409);
+  const result=await (await adminRequest(f.env,payload)).json();
+  assert.equal(result.ok,true);
+  assert.equal(result.pending,false);
+  assert.equal(result.amountDueSgd,40);
+  assert.equal(result.paynow,undefined);
+  assert.equal(f.ledger.size,1);
+  assert.equal(f.ledger.get(payload.requestId).items,'Bun x2');
+  assert.equal((await (await adminRequest(f.env,payload)).json()).orderNumber,result.orderNumber);
+  assert.equal(f.calls.filter(c=>c==='appendCloudOrder').length,1);
+  assert.equal((await f.submit(order())).status,409);
+  assert.equal((await adminRequest(f.env,{...payload,order:order()})).status,409);
+});
+
+test('concurrent edits reserve the last item once, an older snapshot cannot release it',async t=>{
+  const snapshot=fixture(2), f=await setup(t,snapshot);
+  f.resume();
+  const id=crypto.randomUUID();
+  const receipt=await (await f.submit(order(),id)).json();
+  await Promise.all(f.tasks);
+  snapshot.existing[id]={orderNumber:receipt.orderNumber,fingerprint:f.ledger.get(id).requestFingerprint,amountDueSgd:20};
+  snapshot.bundle.snapshots[date].products[0].remainingQuantity=1;
+  snapshot.captured+=100;
+  await publishCheckout(f.db,snapshot);
+  const {revision}=await f.db.prepare('SELECT revision FROM checkout_baseline').first();
+  const hold={batch:date,items:{bun:1},editUntil:snapshot.captured+10000};
+  assert.equal(await holdAmendment(f.db,revision,receipt.orderNumber,hold),id);
+  assert.equal(await holdAmendment(f.db,revision,receipt.orderNumber,hold),undefined);
+  snapshot.captured++;
+  await publishCheckout(f.db,snapshot);
+  assert.equal((await f.submit(order())).status,409);
+  snapshot.captured=hold.editUntil+1;
+  await publishCheckout(f.db,snapshot);
+  assert.equal((await checkoutMenu(f.db)).snapshots[date].products[0].remainingQuantity,1);
+});
+
+test('editor pricing, add-ons, hidden and ambiguous products',()=>{
+  const menu=fixture().bundle.snapshots[date];
+  menu.products.push({...menu.products[0],id:'off',available:false});
+  const products=editorProducts(menu);
+  assert.equal(products.length,1);
+  assert.deepEqual(originalBasket('Bun x2',products),{quantities:{bun:2},chips:false});
+  assert.equal(originalBasket('Old x1',products),null);
+  assert.deepEqual(quote(products,{bun:2},DELIVERY_OPTION,false),{bakes:4000,merch:0,fee:1500,total:5500});
+  menu.products.push({...menu.products[0]});
+  assert.deepEqual(editorProducts(menu),[]);
+});
+
+test('a failed KV mirror retries from the latest inventory without publishing ledger data',async t=>{
+  const snapshot=fixture(3),f=await setup(t,snapshot);
+  let saved;
+  f.env.MENU_SNAPSHOT={put:async()=>{throw Error('busy');}};
+  f.resume();
+  const id=crypto.randomUUID();
+  const receipt=await (await f.submit(order(),id)).json();
+  await Promise.all(f.tasks);
+  snapshot.captured+=100;
+  snapshot.bundle.snapshots[date].products[0].remainingQuantity=2;
+  snapshot.existing[id]={orderNumber:receipt.orderNumber,fingerprint:f.ledger.get(id).requestFingerprint,amountDueSgd:20};
+  await flushCheckout(f.env);
+  f.env.MENU_SNAPSHOT.put=async(key,value)=>{saved={key,value};};
+  await flushCheckout(f.env);
+  assert.equal(saved.key,'isolated-test:menu-snapshots-v1');
+  assert.equal(JSON.parse(saved.value).snapshots[date].products[0].remainingQuantity,2);
+  assert.ok(!saved.value.includes(id));
+  assert.doesNotMatch(saved.value,/customerKey|existing|receipt|phone|fingerprint|Test fixture/);
+  saved=null;
+  await flushCheckout(f.env);
+  assert.equal(saved,null);
+});

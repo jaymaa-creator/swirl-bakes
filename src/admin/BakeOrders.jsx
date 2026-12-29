@@ -1,3 +1,4 @@
+import OrderEditor from './OrderEditor.jsx';
 import { useEffect, useRef, useState } from 'react';
 import CinnamonLoader from '../components/ui/CinnamonLoader';
 import { summariseBakeOrders, parseDeliveryCost } from './bakeOrderSummary.js';
@@ -25,7 +26,8 @@ function DeliveryCostForm({ order, disabled, update }) {
   </form>;
 }
 
-export function BakeOrdersView({ data, loading, error, notice, filter, setFilter, setBatch, refresh, busy, confirmation, setConfirmation, update }) {
+export function BakeOrdersView({ data, loading, error, notice, filter, setFilter, setBatch, refresh, busy, confirmation, setConfirmation, update, onSaved }) {
+  const [editor,setEditor]=useState(null);
   const summary = data && summariseBakeOrders(data.orders);
   const disabled = loading || busy || Boolean(error);
   const orders = data?.orders.filter(o => !o.cancelled && (filter === 'all' || (filter === 'unpaid' && !o.paid) || (filter === 'pending' && !o.completed) || (filter === 'completed' && o.completed))) || [];
@@ -49,6 +51,7 @@ export function BakeOrdersView({ data, loading, error, notice, filter, setFilter
       : <p className="mt-4 text-sm">Our delivery cost: {order.deliveryCostInvalid ? 'Needs checking' : order.deliveryCostCents == null ? 'Not recorded' : money(order.deliveryCostCents)}</p>)}
     {!order.editable && !order.cancelled && <p className="mt-4 text-sm text-amber-900">{order.duplicate ? 'Duplicate reference — check the Sheet before updating.' : 'Check this order in the Sheet before updating.'}</p>}
     {order.editable && <div className="mt-5 flex flex-wrap gap-2">
+      {!order.completed && <button className={button} disabled={disabled} onClick={()=>{setConfirmation(null);setEditor({order});}}>Edit order</button>}
       {!order.paid && <button className={button} disabled={disabled} onClick={() => setConfirmation({ order, change: 'paid' })}>Mark paid</button>}
       {!order.completed && <button className={button} disabled={disabled} onClick={() => setConfirmation({ order, change: 'completed' })}>Mark completed</button>}
     </div>}
@@ -67,6 +70,8 @@ export function BakeOrdersView({ data, loading, error, notice, filter, setFilter
         <label className="text-sm font-semibold">Bake date<select className="ml-3 rounded-lg border border-line bg-white p-2" value={data.batch} disabled={loading || busy} onChange={e => setBatch(e.target.value)}>{!data.batch && <option value="">No upcoming bake</option>}{data.bakeDates.map(date => <option key={date} value={date}>{dateLabel(date)}</option>)}</select></label>
         <p className="text-xs text-inkMuted">{data.source === 'test-orders' ? 'Test Sheet' : 'Live Sheet'} · Updated {new Intl.DateTimeFormat('en-SG', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Singapore' }).format(new Date(data.refreshedAt))} SGT</p>
       </div>
+      {data.batch && <button disabled={disabled} className={button+' mt-4 min-h-11 bg-brandBrown text-white'} onClick={()=>{setConfirmation(null);setEditor({});}}>+ Add manual order</button>}
+      {editor && <OrderEditor batch={data.batch} order={editor.order} close={()=>setEditor(null)} saved={message=>{setEditor(null);onSaved(message);}}/>}
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-5">{[['Orders', summary.orders], ['To fulfil', summary.orders - summary.completed], ['Completed', summary.completed], ['Paid', `${summary.paid} · ${money(summary.paidCents)}`], ['Unpaid', `${summary.unpaid} · ${money(summary.unpaidCents)}`]].map(([label, value]) => <div key={label} className="rounded-2xl border border-line bg-white p-4"><p className="text-xs text-inkMuted">{label}</p><p className="mt-2 text-xl font-semibold">{value}</p></div>)}</div>
       {quality && <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm" role="status"><p className="font-semibold">Some records need checking</p><p className="mt-1">{Object.entries(data.quality).filter(([, count]) => count).map(([key, count]) => `${count} ${{invalidDate:'unreadable bake dates in the Sheet',duplicates:'duplicate records',missingReference:'missing references',invalidAmount:'invalid amounts',invalidItems:'unreadable item lists'}[key]}`).join(' · ')}.</p><p className="mt-1">Duplicates and missing references are excluded from totals. Unreadable amounts or items are not estimated.</p></div>}
       <div className="mt-6 rounded-2xl border border-line bg-white p-5"><h3 className="font-semibold">Quantities to prepare</h3><p className="mt-1 text-xs text-inkMuted">All active orders for this bake, including completed orders. Quantities use the units in each order; cancelled orders are excluded.</p>{summary.items.length ? <ul className="mt-4 grid gap-3 sm:grid-cols-2">{summary.items.map(item => <li className="flex justify-between gap-4 text-sm" key={item.name}><span>{item.name}</span><strong className="shrink-0">× {item.quantity}</strong></li>)}</ul> : <p className="mt-4 text-sm text-inkMuted">No quantities recorded for this bake.</p>}</div>
@@ -108,5 +113,5 @@ export default function BakeOrders() {
     } catch (error) { setError(error.name === 'AbortError' ? 'The update could not be confirmed. Refresh to check before trying again.' : error.message || 'The update could not be confirmed. Refresh before trying again.'); }
     finally { clearTimeout(timer); writeController.current = null; setBusy(false); }
   };
-  return <BakeOrdersView {...{data,loading,error,notice,filter,setFilter,busy,confirmation,setConfirmation,update}} setBatch={value => {setNotice(''); setBatch(value);}} refresh={() => {setNotice(''); setAttempt(value => value + 1);}} />;
+  return <BakeOrdersView onSaved={message=>{setNotice(message);setFilter("all");setAttempt(n=>n+1);}} {...{data,loading,error,notice,filter,setFilter,busy,confirmation,setConfirmation,update}} setBatch={value => {setNotice(''); setBatch(value);}} refresh={() => {setNotice(''); setAttempt(value => value + 1);}} />;
 }

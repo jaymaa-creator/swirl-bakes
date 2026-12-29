@@ -13,7 +13,7 @@ function harness(rows = [row()], columns = headers, formulas = {}) {
   const events = [], values = rows.map(r => [...r]), sheetHeaders = [...columns];
   const sheet = { getLastRow: () => values.length + 1, getLastColumn: () => sheetHeaders.length, getMaxColumns:()=>100, insertColumnsAfter: (column, count)=>events.push(['insertColumns',column,count]),
     getDataRange: () => ({ getValues: () => [sheetHeaders, ...values.map(r => Array.from({length:sheetHeaders.length},(_,i)=>r[i] ?? ""))] }),
-    getRange: (r, c) => ({ getFormula:()=>formulas[`${r},${c}`] || '', setValue: value => { events.push(['write',r,c,value]); if(r===1)sheetHeaders[c-1]=value;else values[r-2][c-1] = value; } }) };
+    getRange: (r, c) => ({ getValues:()=>[values[r-2]],getFormulas:()=>[sheetHeaders.map((_,i)=>formulas[r+','+(i+1)] || '')], getFormula:()=>formulas[`${r},${c}`] || '', setValue: value => { events.push(['write',r,c,value]); if(r===1)sheetHeaders[c-1]=value;else values[r-2][c-1] = value; } }) };
   const ctx = vm.createContext({ Date, console, ScriptApp: { getScriptId: () => '1YfNLgt5YZnDv8CwcR9zcGICM4v0jjfMCs9lzD_pWVh5M8O5Yc5xMVnhf' },
     Utilities: { DigestAlgorithm: {SHA_256:'sha256'}, Charset: {UTF_8:'utf8'}, computeDigest: (_type,text) => [...createHash('sha256').update(text).digest()], formatDate: date => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Singapore',year:'numeric',month:'2-digit',day:'2-digit'}).format(date) },
     SpreadsheetApp: { openById: () => ({getSheetByName:()=>sheet}), flush: () => events.push('flush') },
@@ -165,4 +165,36 @@ test('Worker validates and allowlists delivery costs without forwarding customer
   const validate=order=>validateBakeOrders({...report,orders:[{...report.orders[0],...order}]},'production');
   assert.throws(()=>validate({deliveryCostCents:-1}));assert.throws(()=>validate({deliveryCostInvalid:'yes'}));
   assert.equal(validate({deliveryCostCents:0}).orders[0].deliveryCostCents,0);
+});
+
+const details={name:'Edited name',notes:'=SUM(1)',delivery:'Self-collection - agreed pickup point',pickupTime:'1pm-2pm',address:''};
+test('handover edits preserve payment and reference and reject stale or protected rows',()=>{
+  const h=harness([row({7:true})]);
+  const revision=h.report().orders[0].revision;
+  assert.equal(h.update('amend',{details}).saved,true);
+  assert.deepEqual(h.values[0],row({2:'Edited name',7:true,10:'1pm-2pm',12:"'=SUM(1)"}));
+  assert.equal(h.update('amend',{details,revision}).errorCode,'ORDER_CONFLICT');
+  for(const blocked of [harness([row({8:'Closed'})]),harness([row({8:'Cancelled'})]),harness([row()],headers,{'2,13':'=1'})]){
+    assert.equal(blocked.update('amend',{details}).ok,false);
+    assert.equal(blocked.events.some(e=>e[0]==='write'),false);
+  }
+});
+
+test('amending basket reuses its own stock, reprices both totals and protects paid orders',()=>{
+  const id='8fdb8dec-dafe-4484-8837-a3e65b672399';
+  const h=harness([row({4:'Bun x1',5:10,6:'S$10.00',13:id})]);
+  h.ctx.getRequestedSaturday=()=>new Date();
+  h.ctx.getMenuBatchDate=()=>new Date();
+  h.ctx.formatBatchKey=()=>'2026-11-21';
+  h.ctx.readMenuSettings=()=>[{id:'bun',productName:'Bun',priceSgd:10,maxQuantity:4,remainingQuantity:1,available:true}];
+  h.ctx.clearMenuCache=()=>{};
+  const change={details,requestId:id,previousItems:'Bun x1',editUntil:Date.now()+90000,
+    basket:{...details,bakeWindow:'2026-11-21',phone:'00000000',lineItems:[{productId:'bun',quantity:2}],quotedTotalSgd:20}};
+  assert.equal(h.update('amend',{...change,previousItems:'Bun x3'}).ok,false);
+  assert.equal(h.update('amend',{...change,basket:{...change.basket,lineItems:[{productId:'bun',quantity:3}],quotedTotalSgd:30}}).ok,false);
+  h.values[0][7]=true;
+  assert.equal(h.update('amend',change).ok,false);
+  h.values[0][7]=false;
+  assert.equal(h.update('amend',change).ok,true);
+  assert.deepEqual(h.values[0].slice(4,7),['Bun x2',20,'S$20.00']);
 });

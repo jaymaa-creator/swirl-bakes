@@ -816,4 +816,4 @@ export default withSecurity({
   },
 });
 
-export { normalizeOrderRequest, orderFingerprint, validateOrderAgainstMenu, verifyTurnstile };
+export { saveMenuSnapshotBundle, productLabel, normalizeOrderRequest, orderFingerprint, validateOrderAgainstMenu, verifyTurnstile };

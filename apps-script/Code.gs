@@ -922,7 +922,7 @@ function valueFromRow(headers, row, header) {
   return column < 0 ? "" : row[column];
 }
 
-function validateOrderForWrite(order, spreadsheet) {
+function validateOrderForWrite(order, spreadsheet, originalItems = "") {
   const text = (value, max, required) => {
     if (typeof value !== "string") return null;
     const normalized = value.trim();
@@ -980,6 +980,16 @@ function validateOrderForWrite(order, spreadsheet) {
     return { ok: false, errorCode: "ORDER_UNAVAILABLE", error: "The selected bake date is no longer available" };
   }
   const products = readMenuSettings(true, bakeWindow, spreadsheet, calendar, false);
+  if (originalItems) {
+    const old=adminOrderItems(originalItems);
+    if (!old) return {ok:false};
+    for (const product of products) {
+      const unit=String(product.per || "").trim().replace(/^per\s+/i,"");
+      const label=product.productName+(unit ? " ("+unit+")" : "");
+      if (lines.some(line=>line.productId===product.id) && products.filter(p=>p.id===product.id).length!==1) return {ok:false};
+      if (product.remainingQuantity!=null) product.remainingQuantity+=old.find(item=>item.name===label)?.quantity || 0;
+    }
+  }
   const productsById = Object.fromEntries(products.map((product) => [product.id, product]));
   const itemParts = [];
   let itemsTotalCents = 0;
@@ -2075,6 +2085,8 @@ function buildAdminBakeOrders(headers, rows, calendar, requested, today) {
     const cancelled = isCancelledStatus(status);
     return { orderNumber, batch, name: text(row, cols.name), phone: adminReportPhone(row[cols.phone]),
       itemsText, items: items || [], amountCents,
+      basketEditable: REQUEST_ID_PATTERN.test(request) && !["credit_redeemed","referral_discount","credit_source_event_id","referred_by_customer_key"]
+        .some(key=>Boolean(row[headers.map(normalizeHeader).indexOf(key)])),
       deliveryCostCents: cols.deliveryCost < 0 || row[cols.deliveryCost] === "" || row[cols.deliveryCost] == null ? null : adminReportMoney(row[cols.deliveryCost]),
       deliveryCostInvalid: cols.deliveryCost >= 0 && row[cols.deliveryCost] !== "" && row[cols.deliveryCost] != null && adminReportMoney(row[cols.deliveryCost]) === null,
       status, paid: String(row[cols.paid]).toLowerCase() === "true" || status.toLowerCase() === "paid",
@@ -2103,7 +2115,7 @@ function readAdminBakeOrders(payload) {
 
 function updateAdminBakeOrder(payload) {
   if (!adminOrdersEnvironment(payload)) return { ok: false, errorCode: "ORDERS_ENVIRONMENT" };
-  if (!['paid', 'completed', 'deliveryCost'].includes(payload.change) || typeof payload.orderNumber !== "string" ||
+  if (!['paid', 'completed', 'deliveryCost', 'amend'].includes(payload.change) || typeof payload.orderNumber !== "string" ||
       !/^[A-Za-z0-9-]{1,80}$/.test(payload.orderNumber) || !/^[a-f0-9]{64}$/.test(payload.revision || "") ||
       (typeof payload.batch !== "string" || !adminReportDate(payload.batch))) return { ok: false, errorCode: "ORDERS_INPUT" };
   if (payload.change === "deliveryCost" && (!Number.isSafeInteger(payload.deliveryCostCents) || payload.deliveryCostCents < 0 || payload.deliveryCostCents > 100000)) return { ok: false, errorCode: "ORDERS_INPUT" };
@@ -2121,6 +2133,7 @@ function updateAdminBakeOrder(payload) {
     if (request && values.filter(other => String(other[cols.request] || "").trim() === request).length !== 1) return { ok: false, errorCode: "ORDER_CONFLICT" };
     if (adminBakeDate(row[cols.batch]) !== payload.batch || isCancelledStatus(row[cols.status])) return { ok: false, errorCode: "ORDER_CONFLICT" };
     if (!adminOrderItems(row[cols.items]) || adminReportMoney(cols.amounts.map(i => row[i]).find(value => value !== "" && value != null)) === null) return { ok: false, errorCode: "ORDER_CONFLICT" };
+    if (payload.change === "amend") return amendBakeRow(payload,spreadsheet,sheet,headers,cols,row,index+2);
     if (payload.change === "deliveryCost") {
       // This is the bakery's expense, never the customer's charge or amount due.
       if (!/^delivery(?:\s|$)/i.test(String(row[cols.fulfilment] || "").trim()) || adminOrderRevision(row) !== payload.revision) return { ok: false, errorCode: "ORDER_CONFLICT" };
@@ -2348,4 +2361,43 @@ function adminLibrary(payload) {
     if (saved) queueMenuSnapshotSync(MENU_SETTINGS_SHEET_NAME);
     return {ok:false,saved};
   } finally { lock.releaseLock(); }
+}
+
+// Called with the script lock held, after reference, date and duplicate checks.
+function amendBakeRow(payload, book, sheet, headers, cols, row, rowNumber) {
+  const conflict = {ok:false,errorCode:"ORDER_CONFLICT"};
+  if (adminOrderRevision(row)!==payload.revision || /^closed$/i.test(String(row[cols.status]).trim())) return conflict;
+  const d=payload.details;
+  const text=(s,max)=>typeof s==="string" && s===s.trim() && s.length<=max;
+  if (!d || !text(d.name,80) || !d.name || !text(d.notes,500) || !text(d.address,300) || !text(d.pickupTime,40) ||
+      !(d.delivery===DELIVERY_OPTION ? d.address && !d.pickupTime :
+        d.delivery===COLLECTION_OPTION && !d.address && PICKUP_WINDOWS.includes(d.pickupTime))) return conflict;
+  const delivery=/^delivery(?:\s|$)/i.test(String(row[cols.fulfilment]).trim());
+  const switching=delivery!==(d.delivery===DELIVERY_OPTION);
+  const names=headers.map(normalizeHeader);
+  const changes=[[cols.name,safeCell(d.name)],[cols.address,safeCell(d.address)],[cols.slot,d.pickupTime],[cols.notes,safeCell(d.notes)]];
+  if (payload.basket) {
+    if (!Number.isSafeInteger(payload.editUntil) || payload.editUntil<Date.now() || payload.editUntil>Date.now()+150000 ||
+        !REQUEST_ID_PATTERN.test(payload.requestId) || row[cols.request]!==payload.requestId ||
+        String(row[cols.paid]).toLowerCase()==="true" || /^paid$/i.test(String(row[cols.status]).trim()) ||
+        ["referral_discount","credit_redeemed","credit_source_event_id","referred_by_customer_key"].some(key=>Boolean(row[names.indexOf(key)])) ||
+        (switching && ["delivery_cost","delivery_costs"].some(key=>row[names.indexOf(key)]!=="" && row[names.indexOf(key)]!=null)) ||
+        payload.previousItems!==String(row[cols.items]).trim() || payload.basket.bakeWindow!==payload.batch ||
+        payload.basket.delivery!==d.delivery || payload.basket.referralCode) return conflict;
+    const checked=validateOrderForWrite({...payload.basket,...d},book,payload.previousItems);
+    if (!checked.ok) return conflict;
+    const due=names.indexOf("amount_due"), total=names.indexOf("total");
+    changes.push([cols.items,safeCell(checked.order.items)],[cols.fulfilment,d.delivery],
+      [due,checked.order.totalSgd],[total,checked.order.estimatedTotal]);
+  } else if (switching) return conflict;
+  if (changes.some(([col])=>col<0 || names.filter(h=>h===names[col]).length!==1)) return conflict;
+  const writes=changes.filter(([col,value])=>row[col]!==value);
+  const formulas=sheet.getRange(rowNumber,1,1,headers.length).getFormulas()[0];
+  if (writes.some(([col])=>formulas[col])) return conflict;
+  // Read again after pricing, immediately before applying the operator's changes.
+  if (adminOrderRevision(sheet.getRange(rowNumber,1,1,headers.length).getValues()[0])!==payload.revision) return conflict;
+  for (const [col,value] of writes) sheet.getRange(rowNumber,col+1).setValue(value);
+  SpreadsheetApp.flush();
+  if (payload.basket) clearMenuCache();
+  return {ok:true,saved:true,writtenAt:Date.now(),referralDeferred:false};
 }
