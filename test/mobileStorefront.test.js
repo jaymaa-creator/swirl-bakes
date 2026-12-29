@@ -27,6 +27,8 @@ test("mobile menu leads with the special, respects stock, and summarises only se
     const markup = render(MenuSection, props);
     assert.ok(markup.indexOf('data-product-id="banana-bread"') < markup.indexOf('data-product-id="sold"'));
     assert.match(markup, /aria-label="Next bake"/);
+    assert.match(markup, /List view/);
+    assert.doesNotMatch(render(MenuSection, { ...props, menu: [menu[1]] }), /List view/);
     assert.match(markup, /aria-label="Add one cake of Banana Cake" disabled=""/);
     assert.doesNotMatch(markup, /Add one .* of Sold loaf/);
     assert.doesNotMatch(render(MenuSection, { ...props, mobile: false }), /weekly-bakes/);
@@ -36,6 +38,14 @@ test("mobile menu leads with the special, respects stock, and summarises only se
     assert.match(summary, /With chocolate chips/);
     assert.match(summary, /S\$44\.00/);
     assert.doesNotMatch(summary, /Sold loaf/);
+    assert.match(summary, /Remove one cake of Banana Cake/);
+    assert.match(summary, /Add one cake of Banana Cake" disabled/);
+    assert.match(summary, /Add more bakes/);
+    const tote = { id: "tote", name: "Tote", kind: "merch", priceSgd: 20 };
+    const mixed = render(MobileOrderItems, { ...props, deliveryMinimum: 30, menu: [...menu, tote],
+      form: { items: { "banana-bread": 1, tote: 1 }, bananaChocolateChips: true }, addOnTotal: 2 });
+    assert.match(mixed, /Add S\$8.00 more in bakes for delivery/);
+    assert.match(render(MobileOrderItems, { ...props, form: { items: {} } }), /Back to menu/);
   } finally {
     await server.close();
   }

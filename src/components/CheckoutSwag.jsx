@@ -39,7 +39,7 @@ export default function CheckoutSwag({ menu, items, hasBakes, quantityOptions, o
                       disabled={!hasBakes}
                       aria-pressed={quantity === qty}
                       onClick={() => onQuantityChange(item.id, quantity === qty ? 0 : qty)}
-                      className={`rounded-full border px-4 py-2 text-sm transition-colors ${quantity === qty ? "border-brandBrown bg-brandBrown text-white" : "border-[#DCCEBF] text-inkMuted hover:border-brandCinnamon disabled:cursor-not-allowed disabled:opacity-45"}`}
+                      className={`max-sm:min-h-11 rounded-full border px-4 py-2 text-sm transition-colors ${quantity === qty ? "border-brandBrown bg-brandBrown text-white" : "border-[#DCCEBF] text-inkMuted hover:border-brandCinnamon disabled:cursor-not-allowed disabled:opacity-45"}`}
                     >
                       {qty} {qty === 1 ? item.quantityLabel || "item" : item.quantityLabelPlural || "items"}
                     </button>

@@ -32,13 +32,13 @@ export default function Modal({ open, onClose, title, children, footer, fullScre
           <div id={titleId} className="text-base sm:text-lg font-semibold text-ink">{title}</div>
           <button
             onClick={onClose}
-            className="touch-manipulation rounded-xl border border-line px-3 py-1.5 text-sm text-inkMuted hover:bg-[#F1E8DF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandCinnamon/45 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+            className="touch-manipulation max-sm:min-h-11 rounded-xl border border-line px-3 py-1.5 text-sm text-inkMuted hover:bg-[#F1E8DF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandCinnamon/45 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
             aria-label="Close preorder modal"
           >
             Close
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">{children}</div>
         {footer ? (
           <div className="shrink-0 z-10 border-t border-line bg-surface/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 backdrop-blur">
             {footer}

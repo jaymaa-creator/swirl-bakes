@@ -15,6 +15,18 @@ import Textarea from "./ui/Textarea";
 import TurnstileWidget from "./TurnstileWidget";
 import { getCheckoutIssues } from "../lib/checkoutGuidance";
 
+const mobileSteps = {
+  "order-name": "Go to contact details",
+  "order-phone": "Check WhatsApp number",
+  "order-items": "Review basket",
+  "order-delivery": "Choose delivery method",
+  "order-address": "Check delivery address",
+  "order-unit-number": "Check unit number",
+  "order-pickup": "Choose pickup time",
+  "order-allergens": "Review allergens",
+  "order-security": "Complete security check",
+};
+
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
 export default function PreorderModal({
@@ -95,6 +107,7 @@ export default function PreorderModal({
     allergenAcknowledged, securityRequired: Boolean(TURNSTILE_SITE_KEY), turnstileToken,
     turnstileError, canSubmitOrder });
   const firstIssue = issues[0];
+  const emptyBasket = mobile && menuStatus === "ready" && !hasSelectedItems;
   const fieldInvalid = (id) => attemptedCheckout && firstIssue?.target === id;
 
   function closeCheckout() {
@@ -103,6 +116,11 @@ export default function PreorderModal({
     setTurnstileToken("");
     setTurnstileError("");
     onClose();
+  }
+
+  function browseMenu() {
+    closeCheckout();
+    requestAnimationFrame(() => document.getElementById("menu")?.scrollIntoView());
   }
 
   function handleWaClick() {
@@ -124,11 +142,42 @@ export default function PreorderModal({
 
   if (!open) return null;
 
-  const itemEditor = (
+  const chocolateOption = (
+    <button
+      type="button"
+      disabled={Number(form.items["banana-bread"] || 0) === 0}
+      onClick={() =>
+        setForm((current) => {
+          const nextForm = {
+            ...current,
+            bananaChocolateChips: !current.bananaChocolateChips,
+          };
+          const nextItemsTotal = calculateBakesTotalSgd(nextForm, menu);
+          const mustUseCollection = nextItemsTotal < brand.deliveryMinimumSgd;
+
+          return {
+            ...nextForm,
+            delivery: mustUseCollection ? brand.deliveryOptions[1] : current.delivery,
+            address: mustUseCollection ? "" : current.address,
+            unitNumber: mustUseCollection ? "" : current.unitNumber,
+          };
+        })
+      }
+      className={`mt-2 min-h-11 rounded-full border px-3 py-1.5 text-xs transition-colors ${
+        form.bananaChocolateChips
+          ? "border-brandBrown bg-brandBrown text-white"
+          : "border-[#DCCEBF] text-inkMuted hover:border-brandCinnamon disabled:cursor-not-allowed disabled:opacity-45"
+      }`}
+      aria-pressed={Boolean(form.bananaChocolateChips)}
+    >
+      Add chocolate chips +{money(BANANA_CHOCOLATE_CHIPS_PRICE_SGD)} per cake
+    </button>
+  );
+
+  const itemEditor = !mobile && (
     <Card>
-      <div id={mobile ? undefined : "order-items"} tabIndex={mobile ? undefined : -1} className="p-3 sm:p-4">
-        {!mobile && <>
-          <div className="flex items-center justify-between gap-4">
+      <div id="order-items" tabIndex={-1} className="p-3 sm:p-4">
+        <div className="flex items-center justify-between gap-4">
           <div>
             <div className="text-sm font-semibold">Items</div>
             <div className="text-xs text-inkMuted">Set quantities for your Saturday batch reservation.</div>
@@ -144,7 +193,6 @@ export default function PreorderModal({
             {deliveryFee > 0 ? ` + delivery ${money(deliveryFee)}` : ""}
           </div>
         ) : null}
-        </>}
         {menuStatus !== "ready" ? (
           <div className="mt-3 rounded-2xl border border-line bg-cream px-4 py-3 text-sm text-inkMuted">
             {menuStatus === "error" ? "The menu couldn't load. Use Retry menu below." : "Loading the current menu and prices..."}
@@ -169,35 +217,7 @@ export default function PreorderModal({
                     {isAvailable ? `${money(m.priceSgd)} ${m.unitLabel || "each"}` : (m.kind === "merch" ? "Sold out" : "Sold out for this bake")}
                   </div>
                   {m.id === "banana-bread" && isAvailable ? (
-                    <button
-                      type="button"
-                      disabled={Number(form.items[m.id] || 0) === 0}
-                      onClick={() =>
-                        setForm((current) => {
-                          const nextForm = {
-                            ...current,
-                            bananaChocolateChips: !current.bananaChocolateChips,
-                          };
-                          const nextItemsTotal = calculateBakesTotalSgd(nextForm, menu);
-                          const mustUseCollection = nextItemsTotal < brand.deliveryMinimumSgd;
-
-                          return {
-                            ...nextForm,
-                            delivery: mustUseCollection ? brand.deliveryOptions[1] : current.delivery,
-                            address: mustUseCollection ? "" : current.address,
-                            unitNumber: mustUseCollection ? "" : current.unitNumber,
-                          };
-                        })
-                      }
-                      className={`mt-2 rounded-full border px-3 py-1.5 text-xs transition-colors ${
-                        form.bananaChocolateChips
-                          ? "border-brandBrown bg-brandBrown text-white"
-                          : "border-[#DCCEBF] text-inkMuted hover:border-brandCinnamon disabled:cursor-not-allowed disabled:opacity-45"
-                      }`}
-                      aria-pressed={Boolean(form.bananaChocolateChips)}
-                    >
-                      Add chocolate chips +{money(BANANA_CHOCOLATE_CHIPS_PRICE_SGD)} per cake
-                    </button>
+                    chocolateOption
                   ) : null}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -247,21 +267,21 @@ export default function PreorderModal({
           <div className="grid gap-2">
             <div className="flex items-center justify-between text-sm font-semibold"><span>Order total</span><span>{money(estimatedTotal)}</span></div>
             <p id="checkout-guidance" role="status" aria-live="polite" aria-atomic="true" className="text-sm leading-5 text-brandBrown">
-              {firstIssue ? `To continue: ${firstIssue.message}` : "Ready to place your order."}
+              {emptyBasket ? "Choose at least one bake." : firstIssue ? `To continue: ${firstIssue.message}` : "Ready to place your order."}
             </p>
             {(menuStatus === "error" || (menuStatus === "ready" && !hasCurrentPrices)) && onRetryMenu ? (
               <button type="button" onClick={onRetryMenu} className="text-left text-sm font-medium text-brandBrown underline">Retry menu</button>
             ) : null}
-            <button type="button" onClick={handleWaClick} aria-describedby="checkout-guidance" className="w-full rounded-button bg-brandBrown px-5 py-3 text-sm font-medium text-white focus-visible:ring-2 focus-visible:ring-brandCinnamon">
-              {phoneHandoff ? "Place order & open WhatsApp" : "Place order to continue to WhatsApp"}
+            <button type="button" onClick={emptyBasket ? browseMenu : handleWaClick} aria-describedby="checkout-guidance" className="w-full rounded-button bg-brandBrown px-5 py-3 text-sm font-medium text-white focus-visible:ring-2 focus-visible:ring-brandCinnamon">
+              {emptyBasket ? "Choose your bakes" : mobile && firstIssue ? mobileSteps[firstIssue.target] || "Review order" : phoneHandoff ? "Place order & open WhatsApp" : "Place order to continue to WhatsApp"}
             </button>
           </div>
         }
       >
         <div className="grid gap-4">
-          {mobile && <MobileOrderItems menu={menu} form={form} addOnTotal={addOnTotal} menuStatus={menuStatus}>
-            {itemEditor}
-          </MobileOrderItems>}
+          {mobile && <MobileOrderItems menu={menu} form={form} addOnTotal={addOnTotal} menuStatus={menuStatus}
+            quantityOptions={quantityOptions} onQuantityChange={setItemQuantity} chocolateOption={chocolateOption}
+            deliveryMinimum={brand.deliveryMinimumSgd} onBrowse={browseMenu} />}
           <section className="rounded-card border border-line bg-cream p-4 sm:p-5">
             <div className="text-xs font-semibold uppercase tracking-[0.18em] text-brandBrown">1. Your details</div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -305,7 +325,7 @@ export default function PreorderModal({
             </div>
           </section>
 
-          {!mobile && itemEditor}
+          {itemEditor}
 
           {menuStatus === "ready" && <CheckoutSwag
             menu={menu.filter(item=>item.kind==="merch")} items={form.items}
@@ -399,7 +419,7 @@ export default function PreorderModal({
                         key={pickupWindow}
                         type="button"
                         onClick={() => setForm((current) => ({ ...current, pickupTime: pickupWindow }))}
-                        className={`rounded-full border px-3 py-2 text-sm transition-colors ${
+                        className={`max-sm:min-h-11 rounded-full border px-3 py-2 text-sm transition-colors ${
                           form.pickupTime === pickupWindow
                             ? "border-brandBrown bg-brandBrown text-white"
                             : "border-[#DCCEBF] bg-surface text-inkMuted hover:border-brandCinnamon"

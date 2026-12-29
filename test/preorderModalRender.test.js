@@ -22,6 +22,10 @@ test("checkout provides inline consent and actionable footer instead of a disabl
     const html = render();
     assert.match(html, /Place order to continue to WhatsApp/);
     assert.match(render({ phoneHandoff: true }), /Place order &amp; open WhatsApp/);
+    assert.match(render({ mobile: true }), /Choose your bakes/);
+    const mobileContact = render({ mobile: true, hasSelectedItems: true });
+    assert.match(mobileContact, /Go to contact details/);
+    assert.doesNotMatch(mobileContact, /Place order/);
     assert.match(html, /To continue: Enter your name/);
     const checkoutButton = html.match(/<button[^>]*aria-describedby="checkout-guidance"[^>]*>/)?.[0];
     assert.ok(checkoutButton);
