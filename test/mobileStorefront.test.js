@@ -24,6 +24,13 @@ test("mobile menu leads with the special, respects stock, and summarises only se
     const form = { items: { sold: 0, "banana-bread": 2 } };
     const props = { mobile: true, menu, form, menuStatus: "ready", batchLabel: "Sat, 21 Nov 2026", quantityOptions: [1, 2] };
     const render = (Component, props) => renderToStaticMarkup(React.createElement(Component, props));
+    const { default: LandingSection } = await server.ssrLoadModule("/src/components/LandingSection.jsx");
+    const hero = render(LandingSection, props);
+    assert.match(hero, /hero-mobile.webm/);
+    assert.match(hero, /aspect-video/);
+    assert.match(hero, /object-position:50% 50%/);
+    assert.match(hero, /Next bake · Sat, 21 Nov 2026/);
+    assert.doesNotMatch(hero, /crop-position|absolute inset-0/);
     const markup = render(MenuSection, props);
     assert.ok(markup.indexOf('data-product-id="banana-bread"') < markup.indexOf('data-product-id="sold"'));
     assert.match(markup, /aria-label="Next bake"/);

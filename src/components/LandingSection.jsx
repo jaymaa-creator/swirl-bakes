@@ -27,8 +27,8 @@ export default function LandingSection({ brand, batchDate, batchLabel, mobile })
         <video
           ref={heroVideoRef}
           src={phoneVideo ? "/hero-mobile.webm" : "/hero-video-opt.webm"}
-          className={preview ? "block aspect-video w-full object-cover" : "h-[clamp(260px,44svh,385px)] w-full object-cover sm:h-auto sm:aspect-[16/9]"}
-          style={preview ? { objectPosition: `50% ${preview.position}%` } : undefined}
+          className="block aspect-video w-full object-cover"
+          style={phoneVideo ? { objectPosition: `50% ${preview?.position ?? 50}%` } : undefined}
           autoPlay
           muted
           loop
@@ -37,17 +37,12 @@ export default function LandingSection({ brand, batchDate, batchLabel, mobile })
           poster={phoneVideo ? "/hero-mobile-poster.jpg" : "/hero-poster.jpg"}
           aria-hidden="true"
         />
-        {preview ? (
-          <div className={preview.overlay
+        {phoneVideo ? (
+          <div className={preview?.overlay
             ? "absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/85 via-black/20 to-transparent p-4 text-white"
             : "px-4 py-3 text-ink"}>
             <h1 className="text-[clamp(1.35rem,6vw,1.65rem)] leading-tight">Saturday bakes from Joo Chiat.</h1>
             <p className="mt-1 text-sm font-medium">{batchLabel ? `Next bake · ${batchLabel}` : "Checking the next bake…"}</p>
-          </div>
-        ) : mobile ? (
-          <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/80 via-black/5 to-transparent p-5 text-white">
-            <h1 className="max-w-[15ch] text-[2.35rem] leading-[1.02]">Saturday bakes from Joo Chiat.</h1>
-            <p className="mt-2 text-sm font-medium">{batchLabel ? `Next bake · ${batchLabel}` : "Checking the next bake…"}</p>
           </div>
         ) : <>
         <div className="absolute inset-0 bg-gradient-to-b from-brandBrown/20 via-brandBrown/30 to-brandBrown/45" />

@@ -40,7 +40,7 @@ export default function HeroCropPreview({ settings, onChange }) {
         Show text over video
       </label>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <a href="/" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline">View original</a>
+        <a href="/" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline">View storefront</a>
         <button type="button" onClick={copyLink} className="min-h-11 rounded-full bg-brandBrown px-4 font-semibold text-white">
           {copied ? "Link copied" : "Copy preview link"}
         </button>
