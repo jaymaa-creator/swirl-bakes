@@ -1,10 +1,19 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ALLERGEN_NAMES } from "../config/products";
 import { money } from "../lib/pricing";
 
 import BakeCarousel from "./BakeCarousel";
 import BakeQuantity from "./BakeQuantity";
 import { mobileBakeCopy } from "../lib/mobileBakeCopy";
+
+function showPhotoFallback(event) {
+  const image = event.currentTarget;
+  if (image.getAttribute("src") === "/logo.webp") return;
+  image.src = "/logo.webp";
+  image.alt = "";
+  image.style.objectFit = "contain";
+  image.style.backgroundColor = "#F8EDE0";
+}
 
 const testimonials = [
   "I think I may have found my new favorite cinnamon roll 🧡",
@@ -34,6 +43,7 @@ export default function MenuSection({
   onShowFollowingBatch,
   canOrderFollowingBatch,
 }) {
+  const [listView, setListView] = useState(false);
   const visibleItems = useMemo(
     () => [
       ...menu.filter((item) => item.special === true && item.available !== false),
@@ -86,6 +96,7 @@ export default function MenuSection({
   }
 
   const carousel = mobile && !merch;
+  const compact = carousel && listView && visibleItems.length > 1;
   const Layout = carousel ? BakeCarousel : MenuGrid;
   return (
     <section
@@ -120,11 +131,52 @@ export default function MenuSection({
           </div>
         ) : null}
 
-        <Layout key={batchLabel} date={batchLabel?.replace(/,? \d{4}$/, "")} title={currentWeek ? "This week’s bakes" : "Upcoming bakes"}>
+        <Layout compact={compact} onToggle={() => setListView(!compact)} key={batchLabel} date={batchLabel?.replace(/,? \d{4}$/, "")} title={currentWeek ? "This week’s bakes" : "Upcoming bakes"}>
           {visibleItems.map((m) => {
             const quantityChoices = m.quantityOptions || quantityOptions;
             const isAvailable = m.available !== false;
             const isFeatured = m.special === true && isAvailable;
+
+            const priceAndQuantity = carousel && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="text-sm font-semibold text-ink">{money(m.priceSgd)} <span className="font-normal text-inkMuted">{m.unitLabel || "each"}</span></div>
+                {isAvailable && <BakeQuantity item={m} choices={quantityChoices} quantity={Number(form.items[m.id] || 0)}
+                  onChange={(value) => setForm((f) => ({ ...f, items: { ...f.items, [m.id]: value } }))} />}
+              </div>
+            );
+            const description = (
+              <>
+                  <p className="mt-3 text-sm leading-relaxed text-inkMuted">{carousel ? mobileBakeCopy(m.note) : m.note}</p>
+                  {m.ingredients ? (
+                    <div className="mt-4 rounded-card bg-cream px-3 py-3 text-xs leading-5 text-inkMuted">
+                      <span className="font-semibold text-ink">Ingredients: </span>
+                      {m.ingredients.join(", ")}
+                    </div>
+                  ) : null}
+              </>
+            );
+
+            if (compact) return (
+              <article key={m.id} data-product-id={m.id} className="rounded-2xl border border-line bg-surface p-3">
+                <div className="flex items-center gap-3">
+                  <img src={m.image || "/logo.webp"} alt="" onError={showPhotoFallback} loading="lazy" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+                  <div className="min-w-0">
+                    {(isFeatured || !isAvailable || m.badge) && <p className="text-xs font-semibold text-brandBrown">
+                      {!isAvailable ? "Sold out for this bake" : isFeatured ? "Weekly special" : m.badge}
+                    </p>}
+                    <h3 className="text-xl leading-tight [overflow-wrap:anywhere]">{m.name}</h3>
+                  </div>
+                </div>
+                {priceAndQuantity}
+                {(m.note || m.ingredients || m.allergens) && <details>
+                  <summary className="cursor-pointer py-3 text-sm font-medium text-brandBrown">Bake details{m.allergens ? " & allergens" : ""}</summary>
+                  {description}
+                  {m.allergens && <p className="mt-2 text-sm text-inkMuted">{m.allergens}</p>}
+                </details>}
+                {!isAvailable && canOrderFollowingBatch && <button type="button" onClick={onShowFollowingBatch}
+                  className="min-h-11 text-sm font-semibold text-brandBrown underline">Order for {followingBatchLabel}</button>}
+              </article>
+            );
 
             return (
               <div
@@ -144,6 +196,7 @@ export default function MenuSection({
                     <img
                       src={m.image}
                       alt={m.imageAlt}
+                      onError={carousel ? showPhotoFallback : undefined}
                       className="bake-photo aspect-[4/3] w-full object-cover"
                       loading="lazy"
                       decoding="async"
@@ -184,18 +237,8 @@ export default function MenuSection({
                       </span>
                     ) : null}
                   </div>
-                  {carousel && <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-sm font-semibold text-ink">{money(m.priceSgd)} <span className="font-normal text-inkMuted">{m.unitLabel || "each"}</span></div>
-                    {isAvailable && <BakeQuantity item={m} choices={quantityChoices} quantity={Number(form.items[m.id] || 0)}
-                      onChange={(value) => setForm((f) => ({ ...f, items: { ...f.items, [m.id]: value } }))} />}
-                  </div>}
-                  <p className="mt-3 text-sm leading-relaxed text-inkMuted">{carousel ? mobileBakeCopy(m.note) : m.note}</p>
-                  {m.ingredients ? (
-                    <div className="mt-4 rounded-card bg-cream px-3 py-3 text-xs leading-5 text-inkMuted">
-                      <span className="font-semibold text-ink">Ingredients: </span>
-                      {m.ingredients.join(", ")}
-                    </div>
-                  ) : null}
+                  {priceAndQuantity}
+                  {description}
                   {!carousel && <><div className="mt-4 text-sm font-semibold text-ink">{money(m.priceSgd)} {m.unitLabel || "each"}</div>
                   <div className="mt-5 flex flex-wrap items-center gap-2">
                     {isAvailable ? quantityChoices.map((qty) => {

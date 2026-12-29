@@ -428,3 +428,11 @@ h1, h2, h3, h4 {
   .receipt-bun { animation: receipt-bun-travel var(--crossing, 6s) linear infinite; animation-delay: calc(var(--phase) * var(--crossing, 6s)); }
   .receipt-bun-hop { animation: receipt-bun-hop var(--hop-time, 0.5s) infinite; animation-delay: var(--hop-delay); }
 }
+
+@media (max-width: 639px) {
+  /* Keep iOS from zooming into fields and cropping the checkout footer. */
+  [role="dialog"] :is(input:not([type="checkbox"]), textarea, select) {
+    font-size: 16px;
+    min-height: 44px;
+  }
+}

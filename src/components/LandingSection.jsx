@@ -1,17 +1,23 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import HeroCropPreview from "./HeroCropPreview";
+import { getCropPreview } from "../lib/heroCropPreview";
 import CutoffCountdown from "./CutoffCountdown";
 import { formatSgDate, getCutoffForSaturday } from "../lib/dates";
 
 export default function LandingSection({ brand, batchDate, batchLabel, mobile }) {
+  const [preview, setPreview] = useState(() =>
+    typeof window === "undefined" ? null : getCropPreview(new URL(window.location.href))
+  );
+  const phoneVideo = mobile || Boolean(preview);
   const heroVideoRef = useRef(null);
   useEffect(() => {
     if (!heroVideoRef.current) return;
-    heroVideoRef.current.playbackRate = mobile ? 1 : 0.5;
-  }, [mobile]);
+    heroVideoRef.current.playbackRate = phoneVideo ? 1 : 0.5;
+  }, [phoneVideo]);
 
   return (
     <section
-      className="mx-auto max-w-6xl px-4 pb-2 pt-4 sm:pb-16 sm:pt-16"
+      className={preview ? "mx-auto sm:max-w-[422px] px-4 pb-2 pt-4" : "mx-auto max-w-6xl px-4 pb-2 pt-4 sm:pb-16 sm:pt-16"}
       style={{
         background:
           "radial-gradient(circle at 20% 10%, rgba(196,122,58,0.08), transparent 60%)",
@@ -20,20 +26,23 @@ export default function LandingSection({ brand, batchDate, batchLabel, mobile })
       <div className="relative overflow-hidden rounded-card border border-line bg-surface shadow-card" data-reveal>
         <video
           ref={heroVideoRef}
-          src={mobile ? "/hero-mobile.webm" : "/hero-video-opt.webm"}
-          className="h-[clamp(260px,44svh,385px)] w-full object-cover sm:h-auto sm:aspect-[16/9]"
+          src={phoneVideo ? "/hero-mobile.webm" : "/hero-video-opt.webm"}
+          className="block aspect-video w-full object-cover"
+          style={phoneVideo ? { objectPosition: `50% ${preview?.position ?? 50}%` } : undefined}
           autoPlay
           muted
           loop
           playsInline
           preload="metadata"
-          poster={mobile ? "/hero-mobile-poster.jpg" : "/hero-poster.jpg"}
+          poster={phoneVideo ? "/hero-mobile-poster.jpg" : "/hero-poster.jpg"}
           aria-hidden="true"
         />
-        {mobile ? (
-          <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/80 via-black/5 to-transparent p-5 text-white">
-            <h1 className="max-w-[15ch] text-[2.35rem] leading-[1.02]">Saturday bakes from Joo Chiat.</h1>
-            <p className="mt-2 text-sm font-medium">{batchLabel ? `Next bake · ${batchLabel}` : "Checking the next bake…"}</p>
+        {phoneVideo ? (
+          <div className={preview?.overlay
+            ? "absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/85 via-black/20 to-transparent p-4 text-white"
+            : "px-4 py-3 text-ink"}>
+            <h1 className="text-[clamp(1.35rem,6vw,1.65rem)] leading-tight">Saturday bakes from Joo Chiat.</h1>
+            <p className="mt-1 text-sm font-medium">{batchLabel ? `Next bake · ${batchLabel}` : "Checking the next bake…"}</p>
           </div>
         ) : <>
         <div className="absolute inset-0 bg-gradient-to-b from-brandBrown/20 via-brandBrown/30 to-brandBrown/45" />
@@ -72,7 +81,7 @@ export default function LandingSection({ brand, batchDate, batchLabel, mobile })
         </div>
         </>}
       </div>
-
+      {preview && <HeroCropPreview settings={preview} onChange={setPreview} />}
     </section>
   );
 }
