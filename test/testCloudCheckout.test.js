@@ -432,3 +432,18 @@ test('a failed KV mirror retries from the latest inventory without publishing le
   await flushCheckout(f.env);
   assert.equal(saved,null);
 });
+
+test("scheduled test maintenance refreshes an expired batch once without an order", async t => {
+  const snapshot = fixture();
+  const f = await setup(t, snapshot);
+  await f.db.prepare("UPDATE checkout_baseline SET snapshot=json_set(snapshot,'$.bundle.currentBatch','2020-01-04')").run();
+  snapshot.captured++;
+  f.resume();
+  for (let i = 0; i < 2; i++) {
+    await worker.scheduled({}, f.env, { waitUntil: task => f.tasks.push(task) });
+    await Promise.all(f.tasks);
+  }
+  assert.deepEqual(f.calls, ["checkoutBootstrap"]);
+  assert.equal((await checkoutMenu(f.db)).currentBatch, date);
+  assert.equal(f.ledger.size, 0);
+});
