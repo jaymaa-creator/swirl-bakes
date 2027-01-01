@@ -16,18 +16,22 @@ test("checkout swag is optional, uses published stock limits and requires bakes"
       menu: [tote], items: {}, hasBakes: true, quantityOptions: [1, 2, 3], onQuantityChange() {}, ...changes,
     }));
     const html = render();
-    assert.match(html, /Swirl Girl Swag/);
+    assert.match(html, /Swirl Girl.* Swag/);
     assert.match(html, /Optional/);
+    assert.match(html, /Become a Swirly Girly/);
+    assert.doesNotMatch(html, /Add a little Swirl Girl/);
     assert.match(html, /src="\/tote.webp"/);
     assert.match(html, /S\$10\.00/);
     assert.match(html, /2 available/);
-    assert.match(html, /2 bags/);
+    assert.match(html, /aria-label="Add Tote bag to bag"/);
     assert.doesNotMatch(html, /3 bags|disabled=""|>Remove</);
     const noBakes = render({ hasBakes: false });
     assert.match(noBakes, /Choose your bakes first/);
-    assert.equal((noBakes.match(/disabled=""/g) || []).length, 2);
+    assert.equal((noBakes.match(/disabled=""/g) || []).length, 1);
     const selected = render({ items: { "tote-bag": 2 } });
-    assert.match(selected, /aria-pressed="true"[^>]*>2 bags/);
+    assert.match(selected, /aria-live="polite">2</);
+    assert.match(selected, /aria-label="Add one bag of Tote bag" disabled/);
+    assert.doesNotMatch(render({ items: { "tote-bag": 1 } }), /aria-label="Add one bag of Tote bag" disabled/);
     assert.match(selected, /aria-label="Remove Tote bag"/);
     const soldOut = render({ menu: [{ ...tote, available: false, remainingQuantity: 0, quantityOptions: [] }] });
     assert.match(soldOut, /Sold out/);
@@ -45,9 +49,9 @@ test("checkout swag is optional, uses published stock limits and requires bakes"
     const checkout = renderToStaticMarkup(React.createElement(PreorderModal, props));
     assert.equal((checkout.match(/Tote bag<\/h3>/g) || []).length, 1);
     assert.doesNotMatch(checkout.slice(0, checkout.indexOf('aria-labelledby="checkout-swag-title"')), /Tote bag/);
-    assert.ok(checkout.indexOf('checkout-swag-title') < checkout.indexOf('2. Delivery method'));
-    assert.doesNotMatch(renderToStaticMarkup(React.createElement(PreorderModal, { ...props, menuStatus: "loading" })), /Swirl Girl Swag/);
-    assert.doesNotMatch(renderToStaticMarkup(React.createElement(PreorderModal, { ...props, menu: props.menu.slice(0, 1) })), /Swirl Girl Swag/);
+    assert.ok(checkout.indexOf('checkout-swag-title') < checkout.indexOf('Collection or delivery'));
+    assert.doesNotMatch(renderToStaticMarkup(React.createElement(PreorderModal, { ...props, menuStatus: "loading" })), /Swirl Girl.* Swag/);
+    assert.doesNotMatch(renderToStaticMarkup(React.createElement(PreorderModal, { ...props, menu: props.menu.slice(0, 1) })), /Swirl Girl.* Swag/);
   } finally {
     await server.close();
   }

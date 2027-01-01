@@ -1,3 +1,5 @@
+import Lettering from "./saturday/Lettering";
+import BunProgress from "./BunProgress";
 import { useEffect, useState } from "react";
 import PaynowPayment from "./PaynowPayment";
 import { receiptPayment, PAYNOW_MOBILE } from "../lib/paynow";
@@ -26,11 +28,11 @@ export default function PaymentPage({ testMode = false }) {
     load();
     return () => { active = false; clearTimeout(timer); controller.abort(); };
   }, [attempt, testMode]);
-  return <main className="min-h-screen bg-cream px-4 py-8 sm:py-14">
-    <section className="mx-auto max-w-xl rounded-3xl border border-line bg-surface p-6 shadow-card sm:p-8">
-      <div className="text-sm font-semibold text-brandBrown">Swirl Girl · {testMode ? "Test checkout" : "Payment details"}</div>
+  return <main className="order-design order-page">
+    <section className="order-paper">
+      <div className="order-title"><Lettering>Swirl Girl</Lettering><span>{testMode ? "Test checkout" : "PayNow"}</span></div>
       <h1 className="mt-4 text-3xl text-ink">Your payment details</h1>
-      {state.loading ? <p role="status" className="mt-5">Loading your payment details…</p> : null}
+      {state.loading ? <div className="mt-5"><p role="status">Loading your payment details…</p><BunProgress label="Loading payment details" /></div> : null}
       {state.payment ? <PaynowPayment payment={state.payment} testMode={testMode} /> : null}
       {state.error ? <div className="mt-5" role="alert"><p>{state.error}</p><button type="button" className="mt-4 rounded-full bg-brandBrown px-5 py-3 font-semibold text-white" onClick={() => { setState({ loading: true }); setAttempt(value => value + 1); }}>Try again</button><a className="mt-4 block font-semibold text-brandBrown underline" href={buildWhatsAppLink(PAYNOW_MOBILE, `Please help me check my ${testMode ? "TEST " : ""}order payment link.`)} target="_blank" rel="noopener noreferrer">Ask us on WhatsApp</a></div> : null}
       <a href="/" className="mt-5 block text-center text-sm text-brandBrown underline">Back to menu</a>

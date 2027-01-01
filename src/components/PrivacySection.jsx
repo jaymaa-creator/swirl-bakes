@@ -1,12 +1,12 @@
 export default function PrivacySection({ brand }) {
   return (
-    <section id="privacy" className="mx-auto max-w-6xl px-4">
-      <details className="group rounded-[24px] border border-line bg-surface shadow-soft">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-5 text-xl font-semibold text-ink marker:content-none sm:px-7">
+    <section id="privacy" className="shop-fold">
+      <details className="group">
+        <summary>
           <span>Privacy</span><span className="text-2xl font-normal text-brandBrown transition-transform group-open:rotate-45" aria-hidden="true">+</span>
         </summary>
-        <div className="border-t border-line p-6 sm:p-8">
-          <div className="mt-5 grid gap-5 text-sm leading-7 text-inkMuted sm:grid-cols-2">
+        <div className="pb-6">
+          <div className="grid gap-5 text-sm leading-7 text-inkMuted sm:grid-cols-2">
             <div>
               <div className="font-semibold text-ink">What we keep</div>
               <p className="mt-2">

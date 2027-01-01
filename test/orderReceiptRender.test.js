@@ -25,6 +25,18 @@ test("receipt offers Bun Bounce only after recording and WhatsApp handoff", asyn
       testMode, requestPending,
     }));
     const html = render();
+    const credited = render({ referralCode: "SGHIDDEN", creditRedeemedSgd: 5 });
+    assert.doesNotMatch(credited, /referral|SGHIDDEN|Share it with/i);
+    assert.match(credited, /Credit applied.*−S\$5.00/);
+    assert.match(render({ referralDiscountSgd: 5 }), /Discount.*−S\$5.00/);
+    const itemized = render({ receiptRows: [
+      { name: "Cinnamon Swirls", detail: "box of 3", quantity: 2 },
+      { name: "Kimchi Cheese Roll", detail: "item", quantity: 1 },
+    ] });
+    assert.match(itemized, /box of 3.*<strong>× 2<\/strong>.*Kimchi Cheese Roll.*<strong>× 1<\/strong>/);
+    const previous = render({ items: "Peach, almond cake x2, Chocolate chips for Banana Cake x1 (+S$2)" });
+    assert.match(previous, /Peach, almond cake.*× 2.*Chocolate chips for Banana Cake.*\+S\$2.*× 1/);
+    assert.match(render({ items: "Example bakes" }), /Example bakes/);
     assert.match(html, /href="\/minigame" target="_blank" rel="noopener noreferrer"/);
     assert.match(html, /Play Bun Bounce/);
     assert.match(html, /Awaiting bakery confirmation/);
@@ -49,6 +61,9 @@ test("receipt offers Bun Bounce only after recording and WhatsApp handoff", asyn
     assert.match(paymentHtml, /sends real money/);
     assert.match(paymentHtml, /cannot confirm receipt of money/);
     assert.match(paymentHtml, /Save QR/);
+    assert.match(paymentHtml, /aria-label="Preparing your QR"/);
+    assert.match(html, /receipt-tiles/);
+    assert.doesNotMatch(render({ status: "pending" }), /receipt-tiles/);
     assert.match(paymentHtml, /Your order/);
     assert.match(paymentHtml, /Banana Cake/);
     assert.match(paymentHtml, /× 2/);
@@ -59,6 +74,7 @@ test("receipt offers Bun Bounce only after recording and WhatsApp handoff", asyn
     assert.match(slowLive, />Swirling<\/span>/);
     assert.doesNotMatch(render(changes, true, true), />Swirling<\/span>/);
     assert.match(slowLive, /cinnamon-loader__rotor/);
+    assert.equal((slowLive.match(/<img src="[^"]*cinnamon-bun.svg"/g) || []).length, 3);
     assert.match(slowLive, /Still waiting for your order reference/);
     assert.match(slowLive, /role="progressbar"[^>]*>[\s\S]*?receipt-bun-hop/);
     assert.doesNotMatch(render({ status: "unverified" }), /role="progressbar"/);

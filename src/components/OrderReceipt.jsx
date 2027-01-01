@@ -1,7 +1,39 @@
+import Lettering from "./saturday/Lettering";
 import { receiptPayment } from "../lib/paynow";
 import { buildWhatsAppLink } from "../lib/orderMessaging";
 import { receiptMessage } from "../lib/orderReceipt";
 import BunProgress, { LoadingWords } from "./BunProgress";
+
+// Older receipts stored the entire list as text. Keep commas inside product names.
+function previousRows(items) {
+  if (!items) return [];
+  return items.split(/(?<= x\d+), /).map(line => {
+    const match = line.match(/^(.+?) x(\d+)(?: \((\+S\$[\d.]+)\))?$/);
+    return match ? { name: match[1], quantity: match[2], detail: match[3] } : { name: line };
+  });
+}
+
+function ReceiptItems({ receipt }) {
+  const rows = receipt.receiptRows ?? previousRows(receipt.items);
+  return (
+    <div className="receipt-items">
+      <dt>Your bakes</dt>
+      <dd>
+        <ul>
+          {rows.map(({ name, detail, quantity }, index) => (
+            <li key={index}>
+              <div>
+                <Lettering>{name}</Lettering>
+                {detail && <span className="receipt-detail">{detail}</span>}
+              </div>
+              {quantity && <strong>× {quantity}</strong>}
+            </li>
+          ))}
+        </ul>
+      </dd>
+    </div>
+  );
+}
 
 export default function OrderReceipt({ receipt, brand, onBrowse, onOpenWhatsApp, miniGameEnabled = false, testMode = false, requestPending = false, phoneHandoff = false }) {
   const payment = receiptPayment(receipt, undefined, { testMode });
@@ -10,11 +42,12 @@ export default function OrderReceipt({ receipt, brand, onBrowse, onOpenWhatsApp,
   const saved = receipt.status === "saved";
   const rejected = receipt.status === "rejected";
   return (
-    <main className="min-h-screen bg-cream px-4 py-8 sm:py-14">
-      <section className="mx-auto max-w-xl rounded-3xl border border-line bg-surface p-6 shadow-card sm:p-8">
-        <div className="text-sm font-semibold text-brandBrown">{brand.name}</div>
+    <main className="order-design order-page">
+      <section className="order-paper">
+        {saved && <div className="receipt-tiles" aria-hidden="true" />}
+        <div className="order-title"><Lettering>{brand.name}</Lettering><span>Saturday bakes</span></div>
         {testMode ? <p className="mt-3 font-semibold text-brandBrown">TEST order only — WhatsApp will open a draft for you to review and send.</p> : null}
-        <h1 className="mt-4 text-3xl text-ink" tabIndex={-1} autoFocus>Your order request</h1>
+        <h1 className="mt-4 text-3xl text-ink" tabIndex={-1} autoFocus>{loading ? "Saving your request" : saved ? "Your order request" : "Order update"}</h1>
         <div className="mt-5 rounded-2xl border border-line bg-cream p-4" role="status">
           {loading ? <>
             <div className="flex items-center gap-3 font-semibold text-brandBrown">
@@ -41,18 +74,17 @@ export default function OrderReceipt({ receipt, brand, onBrowse, onOpenWhatsApp,
         <dl className="mt-6 grid gap-4 text-sm">
           <div><dt className="text-inkMuted">Bake date</dt><dd className="font-semibold">{receipt.bakeLabel}</dd></div>
           <div><dt className="text-inkMuted">For</dt><dd>{receipt.name}</dd></div>
-          <div><dt className="text-inkMuted">Your bakes</dt><dd>{receipt.items}</dd></div>
+          <ReceiptItems receipt={receipt} />
           <div><dt className="text-inkMuted">Fulfilment</dt><dd>{receipt.delivery}</dd><dd>{receipt.address || receipt.pickupTime}</dd></div>
           {receipt.notes ? <div><dt className="text-inkMuted">Notes</dt><dd>{receipt.notes}</dd></div> : null}
         </dl>
         <div className="mt-6 border-t border-line pt-4 text-sm">
-          <div className="flex justify-between"><span>Bakes</span><span>{receipt.itemsTotal}</span></div>
+          <div className="flex justify-between"><span>Items</span><span>{receipt.itemsTotal}</span></div>
           <div className="mt-2 flex justify-between"><span>Delivery</span><span>{receipt.deliveryFee}</span></div>
-          {receipt.referralDiscountSgd > 0 ? <div className="mt-2 flex justify-between text-brandBrown"><span>Referral discount</span><span>−S${receipt.referralDiscountSgd.toFixed(2)}</span></div> : null}
-          {receipt.creditRedeemedSgd > 0 ? <div className="mt-2 flex justify-between text-brandBrown"><span>Referral credit</span><span>−S${receipt.creditRedeemedSgd.toFixed(2)}</span></div> : null}
+          {receipt.referralDiscountSgd > 0 ? <div className="mt-2 flex justify-between text-brandBrown"><span>Discount</span><span>−S${receipt.referralDiscountSgd.toFixed(2)}</span></div> : null}
+          {receipt.creditRedeemedSgd > 0 ? <div className="mt-2 flex justify-between text-brandBrown"><span>Credit applied</span><span>−S${receipt.creditRedeemedSgd.toFixed(2)}</span></div> : null}
           <div className="mt-3 flex justify-between text-lg font-semibold"><span>Total</span><span>{Number.isFinite(receipt.amountDueSgd) ? `S$${receipt.amountDueSgd.toFixed(2)}` : receipt.estimatedTotal}</span></div>
         </div>
-        {saved && receipt.referralCode ? <div className="mt-5 rounded-2xl border border-line bg-cream p-4"><p className="text-sm font-semibold">Your referral code: {receipt.referralCode}</p><p className="mt-1 text-xs leading-5 text-inkMuted">Share it with a new customer. After their qualifying pickup order is marked paid, your S$5 credit is added automatically.</p></div> : null}
         {payment ? <div className="mt-6 rounded-2xl border border-line bg-cream p-4">
           <h2 className="font-semibold text-ink">Your payment QR is ready</h2>
           <p className="mt-2 text-sm leading-6 text-inkMuted">Send your order on WhatsApp first. The message includes a link to your QR and exact total, so you can return to it after bakery confirmation.</p>

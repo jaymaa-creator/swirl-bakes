@@ -1,3 +1,5 @@
+import Lettering from "./saturday/Lettering";
+import BunProgress from "./BunProgress";
 import { useEffect, useState } from "react";
 import { renderPaynowImage, savePaynowImage } from "../lib/paynowImage";
 import { buildWhatsAppLink } from "../lib/orderMessaging";
@@ -25,14 +27,14 @@ export default function PaynowPayment({ payment, testMode = false }) {
     } catch { setSaveNotice("Could not save the QR. Press and hold the image to save it, or take a screenshot."); }
     finally { setSaving(false); }
   };
-  return <section className="mt-6 rounded-2xl border border-line bg-cream p-4 sm:p-6" aria-label="PayNow payment">
+  return <section className="payment-body" aria-label="PayNow payment">
     <h2 className="text-xl font-semibold text-ink">Pay with PayNow</h2>
     <p className="mt-3 text-3xl font-semibold text-brandBrown">S${payment.amountDueSgd.toFixed(2)}</p>
     <div className="mt-4 rounded-xl border border-line bg-surface p-4">
       <h3 className="font-semibold text-ink">Your order</h3>
       {payment.items?.length ? <ul className="mt-3 space-y-3 text-sm">
         {payment.items.map((item, index) => <li key={index} className="flex items-start justify-between gap-4">
-          <span className="min-w-0 break-words">{item.name}</span><span className="shrink-0 font-semibold">× {item.quantity}</span>
+          <span className="min-w-0 break-words"><Lettering>{item.name}</Lettering></span><span className="shrink-0 font-semibold">× {item.quantity}</span>
         </li>)}
       </ul> : <p className="mt-2 text-sm text-inkMuted">This older payment link does not include the item list. Please refer to your order message on WhatsApp.</p>}
     </div>
@@ -44,7 +46,7 @@ export default function PaynowPayment({ payment, testMode = false }) {
       <div><dt className="text-inkMuted">PayNow mobile</dt><dd>+65 8130 7971</dd></div>
     </dl>
     {dataUrl ? <img src={dataUrl} width="640" height="640" className="mx-auto mt-5 h-auto w-full max-w-72 rounded-xl" alt={`PayNow QR for S$${payment.amountDueSgd.toFixed(2)}, payment reference ${payment.reference}`} />
-      : <p className="mt-5 text-sm" role="status">{error || "Preparing your QR…"}</p>}
+      : <div className="mt-5 text-sm"><p role="status">{error || "Preparing your QR…"}</p>{!error && <BunProgress label="Preparing your QR" />}</div>}
     <button type="button" disabled={!dataUrl || saving} onClick={save} className="mt-5 w-full rounded-button bg-brandBrown px-5 py-3 font-semibold text-white disabled:opacity-50">{saving ? "Opening save options…" : "Save QR"}</button>
     {saveNotice ? <p role="status" className="mt-2 text-sm text-inkMuted">{saveNotice}</p> : null}
     <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-6 text-inkMuted">

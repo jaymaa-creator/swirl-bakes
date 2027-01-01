@@ -1,6 +1,6 @@
 import { useEffect, useRef, useId } from "react";
 
-export default function Modal({ open, onClose, title, children, footer, fullScreen = false }) {
+export default function Modal({ open, onClose, title, children, footer, fullScreen = false, className = "" }) {
   const dialogRef = useRef(null);
   const titleId = useId();
   useEffect(() => {
@@ -27,7 +27,7 @@ export default function Modal({ open, onClose, title, children, footer, fullScre
   return (
     <div className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center ${fullScreen ? "p-0 sm:p-4" : "p-2 sm:p-4"}`}>
       <div className="absolute inset-0 cursor-pointer bg-brandBrown/35" onClick={onClose} />
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onKeyDown={handleKeyDown} className={`relative flex w-full max-w-2xl flex-col overflow-hidden border border-line bg-surface shadow-[0_20px_40px_rgba(90,56,37,0.14)] ${fullScreen ? "h-[100dvh] rounded-none sm:h-auto sm:max-h-[90vh] sm:rounded-2xl" : "max-h-[85dvh] sm:max-h-[90vh] rounded-2xl"}`}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onKeyDown={handleKeyDown} className={`${className} relative flex w-full max-w-2xl flex-col overflow-hidden border border-line bg-surface shadow-[0_20px_40px_rgba(90,56,37,0.14)] ${fullScreen ? "h-[100dvh] rounded-none sm:h-auto sm:max-h-[90vh] sm:rounded-2xl" : "max-h-[85dvh] sm:max-h-[90vh] rounded-2xl"}`}>
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface p-3 sm:p-4">
           <div id={titleId} className="text-base sm:text-lg font-semibold text-ink">{title}</div>
           <button
