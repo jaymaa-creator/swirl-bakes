@@ -20,6 +20,10 @@ test("checkout provides inline consent and actionable footer instead of a disabl
       ...changes,
     }));
     const html = render();
+    for (const mobile of [false, true]) {
+      assert.doesNotMatch(render({ mobile }), /referral|Give S\$5/i);
+      assert.match(render({ mobile }), /Your bag[\s\S]*Your details[\s\S]*Collection or delivery[\s\S]*Order summary/);
+    }
     assert.match(html, /Place order to continue to WhatsApp/);
     assert.match(render({ phoneHandoff: true }), /Place order &amp; open WhatsApp/);
     assert.match(render({ mobile: true }), /Choose your bakes/);

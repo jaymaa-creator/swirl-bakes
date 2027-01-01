@@ -1,7 +1,11 @@
-export default function BakeQuantity({ item, choices, quantity, onChange }) {
+export default function BakeQuantity({ item, choices, quantity, onChange, compact = false, disabled = false }) {
   const unit = (item.quantityLabel || "item").split(" (")[0];
   const current = choices.indexOf(quantity);
   if (!choices.length) return null;
+  if (!quantity && compact) return (
+    <button className="add-unit" type="button" aria-label={`Add ${item.name} to bag`}
+      disabled={disabled} onClick={() => onChange(choices[0])}>+</button>
+  );
   if (!quantity) {
     const article = /^[aeiou]/i.test(unit) ? "an" : "a";
     return <button type="button" className="min-h-11 rounded-full bg-brandBrown px-5 text-sm font-semibold text-white"
@@ -12,6 +16,6 @@ export default function BakeQuantity({ item, choices, quantity, onChange }) {
       onClick={() => onChange(choices[current - 1] || 0)}>−</button>
     <span className="min-w-5 text-center text-sm font-semibold" aria-live="polite">{quantity}</span>
     <button type="button" className="h-11 w-11 text-lg disabled:opacity-30" aria-label={`Add one ${unit} of ${item.name}`}
-      disabled={current >= choices.length - 1} onClick={() => onChange(choices[current + 1])}>+</button>
+      disabled={disabled || current >= choices.length - 1} onClick={() => onChange(choices[current + 1])}>+</button>
   </div>;
 }

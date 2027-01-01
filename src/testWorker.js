@@ -1,3 +1,4 @@
+import { getCurrentBatchKey } from "./lib/batchSelection.js";
 import { withSecurity } from "./security.js";
 import { checkout, checkoutMenu, flushCheckout, publishCheckout, refreshCheckout } from "./cloudCheckout.js";
 import { isAdminPath } from "./admin/access.js";
@@ -9,9 +10,19 @@ const SCRIPT_ID = '1JCK71mOfjevGafjHEj14Kr0Oj_O5e0zYi4H0eIwARt3FPB0R0Uvkftj9';
 const SHEET_ID = '1N18vGGPWD9u47Wr2YeWfEydA4oK9Ab-ooEfIvycUbGc';
 const reply = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
+async function maintainTestMenu(env) {
+  await flushCheckout(env);
+  // A quiet test week can pass the cutoff without a Sheet edit or order.
+  // Refresh in the scheduled job, keeping customer reads independent of Sheets.
+  const row = await env.PAYMENT_ORDERS.prepare(
+    "SELECT json_extract(snapshot, '$.bundle.currentBatch') AS batch FROM checkout_baseline WHERE id=1"
+  ).first();
+  if (row?.batch && row.batch < getCurrentBatchKey()) await refreshCheckout(env);
+}
+
 export default withSecurity({
   async scheduled(_event, env, ctx) {
-    if (env.TEST_D1_CHECKOUT === "1") ctx.waitUntil(flushCheckout(env));
+    if (env.TEST_D1_CHECKOUT === "1") ctx.waitUntil(maintainTestMenu(env));
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);

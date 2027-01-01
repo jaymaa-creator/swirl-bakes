@@ -27,7 +27,6 @@ export function receiptMessage(receipt, { testMode = false } = {}) {
   const [heading, ...lines] = receipt.message.split("\n");
   const confirmed = [];
   if (Number.isFinite(receipt.amountDueSgd)) confirmed.push(`Confirmed amount due: S$${receipt.amountDueSgd.toFixed(2)}`);
-  if (receipt.referralCode) confirmed.push(`Your referral code: ${receipt.referralCode}`);
   const detailLines = Number.isFinite(receipt.amountDueSgd)
     ? lines.filter((line) => !/^Estimated total:/i.test(line))
     : lines;

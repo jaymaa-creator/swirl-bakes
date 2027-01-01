@@ -6,14 +6,16 @@ import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } fro
 import PrivacySection from "./components/PrivacySection";
 import FaqSection from "./components/FaqSection";
 import Seo from "./components/Seo";
-import StorySection from "./components/StorySection";
+import ShopHeader from "./components/saturday/ShopHeader";
+import SaturdayHero, { Story } from "./components/saturday/SaturdayHero";
+import BakeMenu from "./components/saturday/BakeMenu";
+import Testimonials from "./components/Testimonials";
+import "./components/saturday/shop.css";
+import { getCropPreview } from "./lib/heroCropPreview";
 import LandingSection from "./components/LandingSection";
 import { clearMerchWithoutBakes } from "./lib/pricing";
-import MenuSection from "./components/MenuSection";
 import PreorderModal from "./components/PreorderModal";
-import ProcessSection from "./components/ProcessSection";
 import SiteFooter from "./components/SiteFooter";
-import InstagramReelSection from "./components/InstagramReelSection";
 import OrderReceipt from "./components/OrderReceipt";
 import { buildWhatsAppLink } from "./lib/orderMessaging";
 import { receiptMessage, watchOrderRequest } from "./lib/orderReceipt";
@@ -66,9 +68,12 @@ function ReceiptPreview() {
       brand={BRAND}
       miniGameEnabled
       receipt={{ status: "saved", orderNumber: "DEMO-ONLY", whatsappOpened,
-        name: "Demo customer", bakeLabel: "Demo bake date", items: "Example bakes",
+        name: "Demo customer", bakeLabel: "Demo bake date", receiptRows: [
+          { name: "Cinnamon Swirls", detail: "box of 3", quantity: 2 },
+          { name: "Kimchi Cheese Roll", detail: "item", quantity: 1 },
+        ],
         delivery: "Self-collection", pickupTime: "Demo collection slot",
-        itemsTotal: "S$35.00", deliveryFee: "S$0.00", estimatedTotal: "S$35.00", message: "Demo only" }}
+        itemsTotal: "S$46.50", deliveryFee: "S$0.00", estimatedTotal: "S$46.50", message: "Demo only" }}
       onOpenWhatsApp={(event) => { event.preventDefault(); setWhatsappOpened(true); }}
       onBrowse={() => { window.location.href = "/"; }}
     />
@@ -84,12 +89,7 @@ function isPhoneLayout() { return phoneLayout.matches; }
 
 function BakesLandingPage() {
   const mobile = useSyncExternalStore(subscribeToPhoneLayout, isPhoneLayout);
-  const ribbonItems = [
-    "Small-batch Saturday baking",
-    "Pre-orders close Thursday 10pm",
-    "Small-batch bakes in Singapore",
-    "Reserve early - limited batch",
-  ];
+  const cropPreview = getCropPreview(new URL(window.location.href));
   const nextSaturday = getNearestOpenSaturday(new Date());
   const nextSaturdayKey = toSingaporeDateKey(nextSaturday);
   // The Worker chooses the current open batch. Do not briefly show a locally
@@ -130,24 +130,6 @@ function BakesLandingPage() {
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
-  const [showRibbon, setShowRibbon] = useState(true);
-
-  useEffect(() => {
-    const updateRibbonVisibility = () => {
-      const menu = document.getElementById("menu");
-      setShowRibbon(!menu || menu.getBoundingClientRect().top > 120);
-    };
-
-    updateRibbonVisibility();
-    window.addEventListener("scroll", updateRibbonVisibility, { passive: true });
-    window.addEventListener("resize", updateRibbonVisibility);
-
-    return () => {
-      window.removeEventListener("scroll", updateRibbonVisibility);
-      window.removeEventListener("resize", updateRibbonVisibility);
-    };
-  }, []);
-
   const [form, setForm] = useState({
     name: "",
     phone: "",
@@ -163,7 +145,7 @@ function BakesLandingPage() {
     items: Object.fromEntries(MENU.map((item) => [item.id, 0])),
   });
 
-  const { isOpeningModal, openingTriggerId, handleOpenPreorder } =
+  const { isOpeningModal, handleOpenPreorder } =
     usePreorderModalOpen(setForm, setModalOpen);
   const {
     menu,
@@ -200,8 +182,6 @@ function BakesLandingPage() {
 
   const selectedBatchKey = menuStatus === "ready" && resolvedBatchKey ? resolvedBatchKey : "";
   const selectedBakeDate = selectedBatchKey ? fromSingaporeDateKey(selectedBatchKey) : null;
-  const isCurrentBatchSoldOut =
-    menuStatus === "ready" && bakeMenu.length > 0 && bakeMenu.every((item) => item.available === false);
   const hasCalendar = calendar.length > 0;
   const followingBatchKey = selectedBatchKey
     ? calendar.find((entry) => entry.open && entry.date > selectedBatchKey)?.date ||
@@ -238,7 +218,7 @@ function BakesLandingPage() {
   useScrollReveal();
   useAnalytics();
 
-  const isHeaderLoading = isOpeningModal && openingTriggerId === "header-primary";
+
 
   const basketQuantity = orderableMenu.reduce((total, item) => total + Number(orderForm.items[item.id] || 0), 0);
   const openHeaderPreorder = () => {
@@ -269,12 +249,24 @@ function BakesLandingPage() {
       estimatedTotal,
       moneyFormatter: money,
     });
+    // Keep the display names from checkout, even if the next menu changes.
+    const receiptRows = order.lineItems.map(({ productId, quantity }) => {
+      const item = orderableMenu.find(product => product.id === productId);
+      return { name: item.name, detail: item.orderDescription, quantity };
+    });
+    if (addOnTotal > 0) {
+      receiptRows.push({
+        name: "Chocolate chips for Banana Cake",
+        detail: "+" + money(addOnTotal),
+        quantity: Number(orderForm.items["banana-bread"]),
+      });
+    }
     const id = crypto.randomUUID();
     handoffRequest.current = phoneHandoff ? id : null;
     setIntroRequestId(id);
     setActiveOrderRequestId(id);
     setReceipt({
-      ...order, id, message, status: "pending", orderNumber: "",
+      ...order, receiptRows, id, message, status: "pending", orderNumber: "",
       bakeLabel: displayBakeWindow, itemsTotal: money(itemsTotal),
       deliveryFee: money(deliveryFee), whatsappOpened: false,
     });
@@ -311,93 +303,24 @@ function BakesLandingPage() {
   return (
     <div className="min-h-screen bg-cream text-ink">
       <Seo brand={BRAND} menu={menu} faq={FAQ} />
-      <div className="sticky top-0 z-40">
-        <div className={`overflow-hidden transition-[max-height,opacity] duration-300 ${showRibbon ? "max-h-24 opacity-100" : "pointer-events-none max-h-0 opacity-0"}`}>
-          <div className="ribbon flex min-h-[60px] items-center border-b border-line bg-[#F7EBDD] sm:min-h-[88px]">
-            <div className="ribbon-track py-2 text-xl font-medium text-inkMuted sm:text-3xl">
-              {[0, 1, 2, 3].map((dupIdx) => (
-                <div className="ribbon-group" aria-hidden={dupIdx > 0} key={dupIdx}>
-                  {ribbonItems.map((item) => (
-                    <span className="ribbon-item" key={`${dupIdx}-${item}`}>
-                      <span>{item}</span>
-                      <span
-                        className="inline-flex flex-none items-center justify-center text-brandBrown"
-                        aria-hidden="true"
-                      >
-                        <span className="inline-flex h-8 w-8 flex-none items-center justify-center sm:hidden">
-                          <CinnamonLoader size={32} />
-                        </span>
-                        <span className="hidden h-12 w-12 flex-none items-center justify-center sm:inline-flex">
-                          <CinnamonLoader size={48} />
-                        </span>
-                      </span>
-                    </span>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <header className="border-b border-line bg-surface/90 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full sm:h-10 sm:w-10">
-                <img
-                  src="/logo.webp"
-                  alt="Swirl Girl logo"
-                  className="h-full w-full object-cover"
-                  loading="eager"
-                  fetchPriority="high"
-                  decoding="async"
-                />
-              </span>
-              <div className="min-w-0">
-                <div className="truncate text-sm font-semibold leading-none">{BRAND.name}</div>
-                <div className="truncate text-xs text-inkMuted">{BRAND.originLabel}</div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <a
-                href="#menu"
-                className="hidden sm:inline-flex rounded-xl px-3 py-2 text-sm text-inkMuted hover:bg-[#F1E8DF]"
-              >
-                Menu
-              </a>
-              <a
-                href="#how"
-                className="hidden sm:inline-flex rounded-xl px-3 py-2 text-sm text-inkMuted hover:bg-[#F1E8DF]"
-              >
-                Batch process
-              </a>
-              <a
-                href="#story"
-                className="hidden sm:inline-flex rounded-xl px-3 py-2 text-sm text-inkMuted hover:bg-[#F1E8DF]"
-              >
-                About
-              </a>
-              {receipt ? <button type="button" className="rounded-xl px-2 py-2 text-xs text-brandBrown" onClick={() => {
-                setShowReceipt(true);
-                window.history.pushState(null, "", "#receipt");
-                window.scrollTo(0, 0);
-              }}>View receipt</button> : null}
-              <button
-                onClick={openHeaderPreorder}
-                disabled={isHeaderLoading}
-                className="relative inline-flex max-sm:min-h-11 touch-manipulation items-center whitespace-nowrap rounded-button bg-brandBrown px-3 py-2 text-xs font-medium text-white shadow-soft transition-all duration-200 hover:-translate-y-[1px] hover:shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandCinnamon/45 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:translate-y-0 disabled:shadow-soft sm:px-4 sm:py-2.5 sm:text-sm"
-              >
-                <span className={isHeaderLoading ? "opacity-0" : "opacity-100"}>
-                  {hasSelectedItems ? "View order" : "Choose your bakes"}
-                </span>
-                {isHeaderLoading ? (
-                  <span className="absolute inset-0 flex items-center justify-center">
-                    <CinnamonLoader size={18} className="text-white" />
-                  </span>
-                ) : null}
-              </button>
-            </div>
-          </div>
-        </header>
+      <div className="saturday">
+        <ShopHeader basketQuantity={basketQuantity} onBag={openHeaderPreorder}
+          onReceipt={receipt ? () => {
+            setShowReceipt(true);
+            window.history.pushState(null, "", "#receipt");
+            window.scrollTo(0, 0);
+          } : undefined} />
+        <main>
+          {cropPreview ? <LandingSection mobile={mobile} brand={BRAND} batchDate={selectedBakeDate} batchLabel={displayBakeWindow} /> : <SaturdayHero />}
+          <div className="tile-divider" aria-hidden="true" />
+          <BakeMenu key={selectedBatchKey} menu={bakeMenu} menuStatus={menuStatus}
+            form={orderForm} setForm={updateBasketForm} onRetry={retryMenu}
+            onBag={openHeaderPreorder} batchKey={selectedBatchKey} batchLabel={displayBakeWindow}
+            followingBatchLabel={followingBatchKey ? formatSgDate(fromSingaporeDateKey(followingBatchKey)) : ""}
+            onShowFollowingBatch={showFollowingBatch} />
+          <div className="tile-divider" aria-hidden="true" />
+          <Story batchLabel={displayBakeWindow} />
+        </main>
       </div>
 
       {isOpeningModal ? (
@@ -409,57 +332,26 @@ function BakesLandingPage() {
         </div>
       ) : null}
 
-      <main className="space-y-6 pb-24 sm:space-y-10 sm:pb-24">
-        <LandingSection mobile={mobile} brand={BRAND} batchDate={selectedBakeDate} batchLabel={displayBakeWindow} />
-
-        <MenuSection
-          mobile={mobile}
-          currentWeek={selectedBatchKey === nextSaturdayKey && !activeBatchKey}
-          menu={bakeMenu}
-          quantityOptions={QUANTITY_OPTIONS}
-          form={orderForm}
-          setForm={updateBasketForm}
-          menuStatus={menuStatus}
-          allergenDisclaimer={ALLERGEN_DISCLAIMER}
-          onRetry={retryMenu}
-          batchLabel={displayBakeWindow}
-          showFollowingBatch={Boolean(followingBatchKey) && isCurrentBatchSoldOut}
-          followingBatchLabel={followingBatchKey ? formatSgDate(fromSingaporeDateKey(followingBatchKey)) : ""}
-          onShowFollowingBatch={showFollowingBatch}
-          canOrderFollowingBatch={Boolean(followingBatchKey)}
-        />
-
-        {!mobile && <InstagramReelSection brand={BRAND} />}
-
-        <ProcessSection
-          mobile={mobile}
-          brand={BRAND}
-          brandColors={BRAND.colors}
-          deliveryOptions={BRAND.deliveryOptions}
-        />
-
-        {!mobile && <div id="story">
-          <StorySection brand={BRAND} />
-        </div>}
-
-        <FaqSection faq={FAQ} />
-
-        <PrivacySection brand={BRAND} />
-
-        {miniGameEnabled && <section className="rounded-3xl border border-line bg-surface p-6 sm:p-8" aria-label="Mini-game">
-          <p className="text-xs uppercase tracking-[0.2em] text-inkMuted">Mini-game</p>
-          <a href="/minigame" target="_blank" rel="noopener noreferrer" className="mt-3 flex items-center justify-between gap-4 text-2xl text-brandBrown">
-            <span>Play Bun Bounce <span className="mt-1 block text-sm text-inkMuted">A flying cinnamon swirl. Opens in a new tab.</span></span>
-            <CinnamonLoader size={56} />
-          </a>
-        </section>}
-
-      </main>
-
-      <SiteFooter brand={BRAND} />
+      <div className="saturday">
+        <div className="shop-notes">
+          <Testimonials />
+          <FaqSection faq={FAQ} />
+          <PrivacySection brand={BRAND} />
+          {miniGameEnabled && (
+            <section className="game-link" aria-label="Mini-game">
+              <a href="/minigame" target="_blank" rel="noopener noreferrer">
+                <CinnamonLoader size={56} className="text-brandBrown" />
+                Play Bun Bounce
+                <span aria-hidden="true">↗</span>
+              </a>
+            </section>
+          )}
+        </div>
+        <SiteFooter brand={BRAND} />
+      </div>
       {hasSelectedItems && !modalOpen && !showReceipt ? (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
-          <button type="button" onClick={openHeaderPreorder} className="mx-auto flex w-full max-w-2xl items-center justify-between rounded-button bg-brandBrown px-5 py-3 font-semibold text-white">
+          <button type="button" onClick={openHeaderPreorder} className="mx-auto flex w-full max-w-2xl items-center justify-between rounded-button bg-[#772d22] px-5 py-3 font-semibold text-white">
             <span>View order · {basketQuantity} {basketQuantity === 1 ? "item" : "items"}</span>
             <span>{money(itemsTotal)}</span>
           </button>

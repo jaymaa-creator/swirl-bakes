@@ -7,7 +7,8 @@ import {
   hasSelectedBakes,
 } from "../lib/pricing";
 import MobileOrderItems from "./MobileOrderItems";
-import Card from "./ui/Card";
+import Lettering from "./saturday/Lettering";
+import "./saturday/checkout.css";
 import Field from "./ui/Field";
 import Input from "./ui/Input";
 import Modal from "./ui/Modal";
@@ -174,95 +175,14 @@ export default function PreorderModal({
     </button>
   );
 
-  const itemEditor = !mobile && (
-    <Card>
-      <div id="order-items" tabIndex={-1} className="p-3 sm:p-4">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <div className="text-sm font-semibold">Items</div>
-            <div className="text-xs text-inkMuted">Set quantities for your Saturday batch reservation.</div>
-          </div>
-          <div className="text-sm font-semibold">
-            Price: {menuStatus === "ready" ? money(estimatedTotal) : "—"}
-          </div>
-        </div>
-        {menuStatus === "ready" ? (
-          <div className="mt-2 text-xs text-inkMuted">
-            Items {money(itemsTotal)}
-            {addOnTotal > 0 ? ` (includes ${money(addOnTotal)} chocolate chips)` : ""}
-            {deliveryFee > 0 ? ` + delivery ${money(deliveryFee)}` : ""}
-          </div>
-        ) : null}
-        {menuStatus !== "ready" ? (
-          <div className="mt-3 rounded-2xl border border-line bg-cream px-4 py-3 text-sm text-inkMuted">
-            {menuStatus === "error" ? "The menu couldn't load. Use Retry menu below." : "Loading the current menu and prices..."}
-          </div>
-        ) : (
-          <div className="mt-3 grid gap-3">
-          {menu.filter(item=>item.kind!=="merch").map((m) => {
-            const quantityChoices = m.quantityOptions || quantityOptions;
-            const isAvailable = m.available !== false;
-
-            return (
-              <div
-                key={m.id}
-                className={`flex flex-col gap-3 rounded-2xl border border-line bg-cream px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${
-                  isAvailable ? "" : "opacity-70"
-                }`}
-              >
-                <div>
-                  <div className="text-sm font-medium text-ink">{m.name}</div>
-                  {m.kind === "merch" ? <div className="text-xs text-inkMuted">Only with bakes · collected or delivered together</div> : null}
-                  <div className="text-xs text-inkMuted">
-                    {isAvailable ? `${money(m.priceSgd)} ${m.unitLabel || "each"}` : (m.kind === "merch" ? "Sold out" : "Sold out for this bake")}
-                  </div>
-                  {m.id === "banana-bread" && isAvailable ? (
-                    chocolateOption
-                  ) : null}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {quantityChoices.map((qty) => {
-                    const isSelected = Number(form.items[m.id] || 0) === qty;
-                    return (
-                      <button
-                        key={qty}
-                        type="button"
-                        disabled={!isAvailable || (m.kind === "merch" && !hasSelectedBakes(menu, form.items))}
-                        onClick={() =>
-                          setItemQuantity(
-                            m.id,
-                            Number(form.items[m.id] || 0) === qty ? 0 : qty
-                          )
-                        }
-                        className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${
-                          isSelected
-                            ? "border-brandBrown bg-brandBrown text-white"
-                            : "border-[#DCCEBF] bg-transparent text-inkMuted hover:border-brandCinnamon disabled:cursor-not-allowed disabled:opacity-45"
-                        }`}
-                        aria-pressed={isSelected}
-                      >
-                        {qty} {qty === 1 ? m.quantityLabel || "item" : m.quantityLabelPlural || "items"}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-          </div>
-        )}
-
-      </div>
-    </Card>
-  );
-
   return (
     <>
       <Modal
         open={open}
         onClose={closeCheckout}
         fullScreen
-        title="Your order"
+        className="order-design order-dialog"
+        title={<div className="order-title"><Lettering>Swirl Girl</Lettering><span>Checkout</span></div>}
         footer={
           <div className="grid gap-2">
             <div className="flex items-center justify-between text-sm font-semibold"><span>Order total</span><span>{money(estimatedTotal)}</span></div>
@@ -278,12 +198,18 @@ export default function PreorderModal({
           </div>
         }
       >
-        <div className="grid gap-4">
-          {mobile && <MobileOrderItems menu={menu} form={form} addOnTotal={addOnTotal} menuStatus={menuStatus}
+        <div className="order-fields">
+          <MobileOrderItems menu={menu} form={form} addOnTotal={addOnTotal} menuStatus={menuStatus}
             quantityOptions={quantityOptions} onQuantityChange={setItemQuantity} chocolateOption={chocolateOption}
-            deliveryMinimum={brand.deliveryMinimumSgd} onBrowse={browseMenu} />}
-          <section className="rounded-card border border-line bg-cream p-4 sm:p-5">
-            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-brandBrown">1. Your details</div>
+            deliveryMinimum={brand.deliveryMinimumSgd} onBrowse={browseMenu}
+            inlineMenu={!mobile} bakeWindowLabel={bakeWindowLabel} />
+          {menuStatus === "ready" && <CheckoutSwag
+            menu={menu.filter(item=>item.kind==="merch")} items={form.items}
+            hasBakes={hasSelectedBakes(menu,form.items)} quantityOptions={quantityOptions}
+            onQuantityChange={setItemQuantity} />}
+
+          <section>
+            <h2>Your details</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <Field label="Name" hint="Required" htmlFor="order-name">
                 <Input
@@ -317,23 +243,11 @@ export default function PreorderModal({
                   placeholder="+65 9123 4567"
                 />
               </Field>
-              <Field label="Saturday batch">
-                <div className="rounded-xl border border-line bg-surface px-4 py-3 text-sm font-medium text-ink">
-                  {bakeWindowLabel}
-                </div>
-              </Field>
             </div>
           </section>
 
-          {itemEditor}
-
-          {menuStatus === "ready" && <CheckoutSwag
-            menu={menu.filter(item=>item.kind==="merch")} items={form.items}
-            hasBakes={hasSelectedBakes(menu,form.items)} quantityOptions={quantityOptions}
-            onQuantityChange={setItemQuantity} />}
-
           <section id="order-delivery" tabIndex={-1} className="rounded-card border border-line bg-cream p-4 sm:p-5">
-            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-brandBrown">2. Delivery method</div>
+            <h2>Collection or delivery</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {[
                 { value: brand.deliveryOptions[1], label: "Self-collection", detail: "Collect from our agreed pickup point.", enabled: true },
@@ -370,12 +284,6 @@ export default function PreorderModal({
                   </button>
                 );
               })}
-            </div>
-          </section>
-
-          <section className="rounded-card border border-line bg-cream p-4 sm:p-5">
-            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-brandBrown">
-              3. {isDelivery ? "Delivery address" : "Collection"}
             </div>
             <div className="mt-4">
               {isDelivery ? (
@@ -459,20 +367,6 @@ export default function PreorderModal({
             </label>
           </section>
 
-          <Field label="Referral code" hint="Optional — pickup orders of S$35 or more">
-            <Input
-              name="referral-code"
-              autoComplete="off"
-              maxLength={12}
-              value={form.referralCode || ""}
-              onChange={(e) => setForm((f) => ({ ...f, referralCode: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "") }))}
-              placeholder="e.g. SWIRL7K2"
-            />
-          </Field>
-          <p className="text-xs leading-5 text-inkMuted">
-            Give S$5, get S$5. Valid on a first self-collection order with at least S$35 of bakes. We confirm eligibility when your order is recorded.
-          </p>
-
           <p className="text-xs leading-6 text-inkMuted">
             We use these details to manage your order. Do not include card details, NRIC details, or unnecessary sensitive information. Read our{" "}
             <a href="#privacy" onClick={closeCheckout} className="font-medium text-brandBrown underline underline-offset-2">
@@ -499,9 +393,18 @@ export default function PreorderModal({
               Reservations close {cutoffLabel}. You will receive confirmation, PayNow details, and pickup or dispatch timing before bake day.
             </div>
 
-          <div className="hidden sm:block rounded-2xl border border-line bg-cream p-4 text-xs text-inkMuted whitespace-pre-wrap">
-            {allergenAcknowledged ? waMessageWithAck : waMessage}
-          </div>
+          {menuStatus === "ready" && hasCurrentPrices && <section className="order-summary">
+            <h2>Order summary</h2>
+            <dl>
+              <div><dt>Items{addOnTotal > 0 ? " including chocolate chips" : ""}</dt><dd>{money(itemsTotal)}</dd></div>
+              <div><dt>{isDelivery ? "Delivery" : "Self-collection"}</dt><dd>{money(deliveryFee)}</dd></div>
+              <div><dt>Total</dt><dd>{money(estimatedTotal)}</dd></div>
+            </dl>
+            <details className="hidden sm:block">
+              <summary className="cursor-pointer py-3 text-sm">Preview WhatsApp message</summary>
+              <p className="whitespace-pre-wrap text-sm">{allergenAcknowledged ? waMessageWithAck : waMessage}</p>
+            </details>
+          </section>}
         </div>
       </Modal>
 

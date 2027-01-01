@@ -1,0 +1,1058 @@
+@font-face {
+  font-family: Newsreader;
+  src: url(/saturday/newsreader-latin-standard-normal.woff2) format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Newsreader;
+  src: url(/saturday/newsreader-latin-standard-italic.woff2) format("woff2");
+  font-weight: 200 800;
+  font-style: italic;
+  font-display: swap;
+}
+.saturday {
+  --paper: #fcf9f1;
+  --ink: #341e15;
+  --wine: #772d22;
+  --blue: #213e68;
+  --line: #d8cdbd;
+  --side: clamp(18px, 5.5vw, 32px);
+}
+.saturday {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    15px/1.48 "Helvetica Neue",
+    Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.saturday button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+  background: none;
+  border: 0;
+  padding: 0;
+  touch-action: manipulation;
+}
+.saturday button:active {
+  opacity: 0.7;
+}
+.saturday svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.45;
+  width: 24px;
+  height: 24px;
+  margin: auto;
+}
+@keyframes bun-ribbon {
+  to {
+    transform: translateX(-25%);
+  }
+}
+@keyframes bun-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.saturday .notice {
+  width: 100%;
+  display: block;
+  overflow: hidden;
+  background: var(--wine);
+  color: var(--paper);
+  font:
+    italic 450 19px/1 Newsreader,
+    Georgia,
+    serif;
+}
+.saturday .track,
+.saturday .messages,
+.saturday .messages span {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  flex: none;
+}
+.saturday .track {
+  width: max-content;
+  animation: bun-ribbon 28s linear infinite;
+}
+.saturday .messages span {
+  padding-left: var(--ribbon-gap, 20px);
+  gap: var(--ribbon-gap, 20px);
+}
+@media (min-width: 1024px) {
+  .saturday .track {
+    --ribbon-gap: 96px;
+    /* The wider loop needs more time to keep the text moving at the same pace. */
+    animation-duration: 42s;
+  }
+}
+.saturday .messages span::after {
+  content: "";
+  width: 32px;
+  height: 32px;
+  background: url(/saturday/cinnamon-bun.svg) center/contain no-repeat;
+  transform-origin: 50% 50%;
+  animation: bun-spin 2.8s linear infinite;
+}
+.saturday .notice.still .track,
+.saturday .notice.still .messages span::after {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .saturday .notice.still .track {
+    display: none;
+  }
+  .saturday .notice.still::after {
+    content: attr(data-notice);
+    font-size: 17px;
+  }
+}
+.saturday header,
+.saturday .purchase,
+.saturday .transport,
+.saturday .pages,
+.saturday [data-step],
+.saturday .subtotal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.saturday header {
+  padding: 9px calc(var(--side) - 10px);
+  height: 70px;
+  max-width: 1180px;
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 2;
+  margin: auto;
+}
+.saturday .identity {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  mix-blend-mode: multiply;
+}
+.saturday .mascot {
+  width: clamp(44px, 13vw, 54px);
+  height: auto;
+}
+:is(.saturday, .order-design) .wordmark {
+  width: clamp(129px, 40vw, 162px);
+  aspect-ratio: 162/43;
+  overflow: hidden;
+  clip-path: polygon(
+    0 0,
+    25% 0,
+    25% 27%,
+    58% 27%,
+    64% 21%,
+    72% 18%,
+    73% 0,
+    100% 0,
+    100% 100%,
+    66% 100%,
+    66% 94%,
+    59% 94%,
+    59% 92%,
+    28% 92%,
+    28% 100%,
+    0 100%
+  );
+  mix-blend-mode: multiply;
+}
+:is(.saturday, .order-design) .wordmark img {
+  display: block;
+  width: 100%;
+  transform: translateY(-64%);
+}
+.saturday #bag {
+  position: relative;
+}
+.saturday #count {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-size: 11px;
+  background: var(--wine);
+  color: white;
+  width: 18px;
+  line-height: 18px;
+  border-radius: 50%;
+}
+.saturday main {
+  max-width: 1180px;
+  margin: auto;
+}
+.saturday .media {
+  position: relative;
+  isolation: isolate;
+  background: #a96537;
+  align-self: center;
+}
+.saturday .rail {
+  display: flex;
+  scroll-snap-type: x mandatory;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
+}
+.saturday .rail::-webkit-scrollbar {
+  display: none;
+}
+.saturday .rail > * {
+  width: 100%;
+  flex: none;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  scroll-snap-align: center;
+  display: block;
+  min-width: 0;
+}
+.saturday .rail img:last-child {
+  object-position: center 49%;
+}
+.saturday .transport {
+  position: absolute;
+  inset: auto 0 0;
+  height: 62px;
+  padding: 14px 10px 0 var(--side);
+  color: white;
+  background: linear-gradient(transparent, #210d0260);
+  pointer-events: none;
+}
+.saturday .transport button {
+  pointer-events: auto;
+}
+.saturday .pages {
+  gap: 4px;
+}
+.saturday .pages button:after {
+  content: "";
+  display: block;
+  height: 2px;
+  background: currentColor;
+  opacity: 0.5;
+}
+.saturday .pages [aria-current="true"]:after {
+  opacity: 1;
+}
+.saturday #motion svg {
+  stroke-width: 2;
+  width: 20px;
+}
+.saturday .intro {
+  padding: 32px var(--side) 8px;
+}
+.saturday h1,
+.saturday h2,
+.saturday h3,
+.saturday .purchase > span,
+.saturday .subtotal {
+  font-family: Newsreader, Georgia, serif;
+  font-weight: 440;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+  margin: 0;
+}
+.saturday h1 {
+  font-size: clamp(35px, 10.5vw, 48px);
+}
+.saturday h1 em {
+  display: block;
+}
+.saturday .hero-copy {
+  text-align: center;
+  padding-bottom: 20px;
+  margin-bottom: 0;
+}
+.saturday .hero-copy p {
+  font-size: 14px;
+  margin: 6px 0 0;
+}
+
+.saturday .tile-divider {
+  --tiles: 4;
+  aspect-ratio: var(--tiles) / 1;
+  background: url("/saturday/peranakan-15.webp") left top / auto 100% round no-repeat;
+}
+@media (min-width: 520px) {
+  .saturday .tile-divider {
+    --tiles: 6;
+  }
+}
+@media (min-width: 760px) {
+  .saturday .tile-divider {
+    --tiles: 9;
+  }
+}
+@media (min-width: 1050px) {
+  .saturday .tile-divider {
+    --tiles: 12;
+  }
+}
+.saturday #story {
+  padding: 32px var(--side);
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.saturday #story > img {
+  width: clamp(62px, 17vw, 122px);
+  mix-blend-mode: multiply;
+}
+.saturday #story div {
+  max-width: 490px;
+}
+.saturday #story h2 {
+  margin: 0;
+}
+.saturday #story a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--blue);
+  font-size: 14px;
+  margin-right: 14px;
+  text-underline-offset: 4px;
+}
+.saturday em {
+  font-weight: 405;
+  color: var(--wine);
+}
+.saturday p {
+  margin: 7px 0 0;
+  font-size: 15px;
+  line-height: 1.48;
+  color: #5c493d;
+  text-wrap: pretty;
+}
+.saturday .purchase {
+  padding: 19px 0 15px;
+  gap: 8px;
+}
+.saturday .purchase > span {
+  font-size: 25px;
+  letter-spacing: -0.03em;
+}
+.saturday small {
+  font:
+    13px/1.4 "Helvetica Neue",
+    Arial,
+    sans-serif;
+  letter-spacing: 0;
+  color: #675547;
+}
+.saturday [data-step] {
+  justify-self: end;
+  background: var(--wine);
+  color: #fffaf3;
+  border-radius: 30px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.saturday [data-step] button {
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 400;
+  border-radius: 50%;
+}
+.saturday [data-step] button:disabled,
+.saturday .browse button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.saturday [data-step] span {
+  min-width: 16px;
+  text-align: center;
+}
+.saturday .fulfilment {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  padding: 14px 0 16px;
+  line-height: 1.4;
+  border-top: 1px solid var(--line);
+}
+.saturday .fulfilment strong {
+  display: block;
+  font-weight: 600;
+}
+.saturday .fulfilment small {
+  display: block;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.saturday .fulfilment div {
+  flex: 1;
+}
+.saturday .fulfilment div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 6%;
+}
+.saturday section {
+  scroll-margin-top: 70px;
+}
+
+.saturday #menu,
+.saturday #how {
+  padding: 24px var(--side) 34px;
+  border-top: 1px solid var(--line);
+}
+.saturday h2 {
+  font-size: clamp(28px, 8vw, 40px);
+  margin-bottom: 17px;
+}
+.saturday #menu {
+  background: #f7f0e5;
+  border: 0;
+}
+.saturday .menu-heading,
+.saturday .browse {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.saturday .menu-heading {
+  margin-bottom: 16px;
+}
+.saturday .eyebrow,
+.saturday .special {
+  font-size: 11px;
+  color: var(--wine);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.saturday .menu-heading h2 {
+  margin: 6px 0 0;
+  font-size: clamp(26px, 7.3vw, 39px);
+}
+.saturday #layout,
+.saturday .browse button {
+  border: 1px solid #cdbba9;
+  background: var(--paper);
+  border-radius: 25px;
+}
+.saturday #layout {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  font-size: 14px;
+  color: var(--blue);
+  flex: none;
+}
+.saturday #layout svg {
+  width: 16px;
+  height: 16px;
+}
+.saturday .browse {
+  display: none;
+}
+.saturday .products {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  position: relative;
+}
+.saturday .product {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr auto auto;
+  align-items: center;
+  gap: 10px 8px;
+  background: var(--paper);
+  border: 1px solid #e5d8c8;
+  border-radius: 20px;
+  overflow: hidden;
+  padding: 0 18px 19px;
+  min-width: 0;
+}
+.saturday .photo {
+  display: block;
+  grid-column: 1/-1;
+  margin: 0 -18px 6px;
+  aspect-ratio: 1.85;
+  overflow: hidden;
+}
+.saturday .photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.saturday .name {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.saturday .special {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 6px 11px;
+  background: #fff1d6;
+  border-radius: 18px;
+  font-size: 10px;
+}
+.saturday h3 {
+  font-size: clamp(24px, 6.5vw, 30px);
+  line-height: 1.12;
+}
+.saturday .price {
+  font-size: 13px;
+  color: #655145;
+  line-height: 1.35;
+}
+.saturday .price strong {
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.saturday .product details {
+  grid-column: 1/-1;
+  align-self: start;
+}
+.saturday .product summary {
+  cursor: pointer;
+  line-height: 44px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--wine);
+}
+.saturday .product details p {
+  margin: 0 0 10px;
+}
+.saturday #menu:not(.list) details summary {
+  display: none;
+}
+.saturday #menu:not(.list) .product {
+  grid-template-rows: auto auto auto 1fr;
+}
+.saturday .list .products {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.saturday .list .product {
+  padding: 14px 14px 10px;
+  grid-template-columns: 78px minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  gap: 5px 12px;
+}
+.saturday .list .photo {
+  grid-area: 1/1/3/2;
+  margin: 0;
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+.saturday .list .name {
+  align-self: end;
+}
+.saturday .list .special {
+  position: static;
+  background: none;
+  display: block;
+  padding: 0;
+  margin-bottom: 4px;
+}
+.saturday .list .price {
+  grid-column: 2/-1;
+  align-self: start;
+}
+.saturday .list .name {
+  grid-column: 2/-1;
+}
+.saturday .list [data-step] {
+  grid-row: 3;
+  grid-column: 1/-1;
+  align-self: start;
+  z-index: 1;
+}
+.saturday .list details {
+  grid-row: 3;
+  grid-column: 1/-1;
+}
+.saturday .list summary {
+  width: calc(100% - 108px);
+  line-height: 1.35;
+  min-height: 44px;
+  padding: 13px 0;
+}
+.saturday .list details[open] {
+  padding-bottom: 7px;
+}
+.saturday .list h3 {
+  font-size: clamp(21px, 5.8vw, 26px);
+}
+@media (max-width: 759px) {
+  .saturday #menu:not(.list) .products {
+    display: flex;
+    align-items: stretch;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    gap: 12px;
+    overscroll-behavior-inline: contain;
+  }
+  .saturday #menu:not(.list) .product {
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+  }
+  .saturday #menu:not(.list) .browse {
+    display: flex;
+    margin: -6px 0 12px;
+    font-size: 14px;
+  }
+  .saturday .browse span {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--blue);
+    font-size: 13px;
+  }
+  .saturday .browse i {
+    width: 23vw;
+    height: 2px;
+    background: var(--line);
+  }
+  .saturday .browse i::before {
+    display: block;
+    content: "";
+    height: 100%;
+    background: var(--blue);
+    transform: scaleX(var(--progress));
+    transform-origin: left;
+  }
+  .saturday .browse button {
+    color: var(--blue);
+    font-size: 21px;
+  }
+  .saturday .photo {
+    aspect-ratio: 1.58;
+  }
+}
+@media (max-width: 379px) {
+  .saturday #layout svg { display: none; }
+  .saturday .menu-heading h2 {
+    font-size: 23px;
+  }
+  .saturday #layout {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  .saturday .list .product {
+    grid-template-columns: 60px minmax(0, 1fr);
+    column-gap: 8px;
+    padding-inline: 11px;
+  }
+  .saturday .list summary {
+    font-size: 12px;
+  }
+  .saturday .list .price strong {
+    font-size: 14px;
+  }
+}
+.saturday #how {
+  max-width: 620px;
+}
+.saturday dialog {
+  margin: auto auto 0;
+  width: min(100%, 480px);
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 36px var(--side) max(20px, env(safe-area-inset-bottom));
+  max-width: 100%;
+  max-height: 93dvh;
+}
+.saturday dialog::backdrop {
+  background: #22140d82;
+}
+.saturday #close {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+  font-size: 28px;
+}
+.saturday dialog h2 {
+  margin-right: 25px;
+}
+.saturday dialog p {
+  margin-bottom: 18px;
+}
+.saturday dialog .purchase {
+  border-top: 1px solid var(--line);
+}
+.saturday dialog .purchase > span {
+  font-size: 21px;
+  max-width: 52%;
+}
+.saturday dialog .purchase small {
+  display: block;
+  margin-top: 5px;
+}
+.saturday #content > img {
+  width: 100%;
+  height: 30vh;
+  object-fit: cover;
+  margin: 5px 0 18px;
+}
+.saturday dialog .link {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  font-size: 18px;
+}
+.saturday .subtotal {
+  font-size: 25px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 359px) {
+  .saturday .purchase > span {
+    font-size: 22px;
+  }
+  .saturday small {
+    font-size: 12px;
+  }
+  .saturday .intro {
+    padding-top: 21px;
+  }
+}
+@media (min-width: 760px) {
+  .saturday main {
+    padding: 30px var(--side);
+  }
+  .saturday #original {
+    display: grid;
+    grid-template-columns: 54% 46%;
+    align-items: center;
+    margin-bottom: 44px;
+  }
+  .saturday .intro {
+    padding: 15px 0 0 8%;
+  }
+  .saturday h1 {
+    font-size: 4.6vw;
+  }
+  .saturday .hero-copy {
+    text-align: left;
+  }
+  .saturday #story {
+    padding-left: 0;
+  }
+  .saturday #menu {
+    padding: 32px;
+    border-radius: 26px;
+    margin-block: 36px;
+  }
+  .saturday .list .product {
+    grid-template-columns: 100px minmax(0, 1fr);
+  }
+  .saturday #how {
+    padding-left: 0;
+  }
+  .saturday dialog {
+    margin: auto;
+  }
+}
+@media (min-width: 1240px) {
+  .saturday h1 {
+    font-size: 56px;
+  }
+}
+
+:is(.saturday, .order-design) .brand-script {
+  display: inline-block;
+  vertical-align: -0.045em;
+  width: 1.78em;
+  height: 0.81em;
+  position: relative;
+  mix-blend-mode: multiply;
+  white-space: nowrap;
+}
+:is(.saturday, .order-design) .brand-script.plural {
+  width: 2.02em;
+}
+
+:is(.saturday, .order-design) .brand-script img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+:is(.saturday, .order-design) .brand-script.plural img {
+  width: 88%;
+}
+:is(.saturday, .order-design) .brand-script.plural::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 15%;
+  background: url(/saturday/ending.svg) center/100% 100% no-repeat;
+}
+:is(.saturday, .order-design) .brand-script .wordmark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+:is(.saturday, .order-design) .brand-script .wordmark img {
+  height: auto;
+  width: 100%;
+}
+:is(.saturday, .order-design) .brand-script.full {
+  width: 3.36em;
+  height: 0.89em;
+  vertical-align: -0.12em;
+}
+:is(.saturday, .order-design) .brand-script .readable {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.saturday p .brand-script {
+  font-size: 1.25em;
+  vertical-align: -0.055em;
+}
+.saturday .rail > * {
+  max-width: none;
+  height: auto;
+}
+.saturday .product summary {
+  list-style: revert;
+}
+.saturday .product .special {
+  pointer-events: none;
+}
+.saturday .product h3,
+.saturday .product p,
+.saturday .price,
+.saturday dialog h2 {
+  overflow-wrap: anywhere;
+}
+.saturday .photo img[src="/logo.webp"],
+.saturday #content > img[src="/logo.webp"] {
+  object-fit: contain;
+  background: #efe4d6;
+}
+.saturday .sold {
+  justify-self: end;
+  color: var(--wine);
+}
+.saturday .list .sold {
+  grid-row: 3;
+  grid-column: 1/-1;
+  align-self: start;
+  line-height: 44px;
+}
+.saturday .link {
+  color: var(--wine);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.saturday .allergens {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.saturday dialog {
+  padding: 36px var(--side) max(20px, env(safe-area-inset-bottom));
+}
+.saturday dialog:not([open]) {
+  display: none;
+}
+.saturday .product .photo {
+  min-width: 0;
+}
+.saturday .product .price {
+  min-width: 0;
+}
+.saturday .photo {
+  width: calc(100% + 36px);
+}
+.saturday .list .photo {
+  width: 100%;
+}
+.saturday .rail video {
+  object-position: 50% 50%;
+}
+
+/* Keep the final row centred when a batch has an odd number of bakes. */
+@media (min-width: 760px) {
+  .saturday #menu:not(.list) .products {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .saturday #menu:not(.list) .product {
+    flex: 0 0 calc((100% - 18px) / 2);
+  }
+  .saturday .bakery-info {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    padding-block: 48px;
+  }
+  .saturday #story,
+  .saturday #how {
+    padding-block: 0;
+    align-items: start;
+  }
+  .saturday #how {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+    padding-right: 0;
+  }
+  .saturday #story > img {
+    width: 16%;
+  }
+  .saturday .bakery-info h2 {
+    font-size: clamp(28px, 3.1vw, 38px);
+    margin-bottom: 14px;
+  }
+}
+@media (min-width: 1050px) {
+  .saturday #menu:not(.list) .product {
+    flex-basis: calc((100% - 36px) / 3);
+  }
+  .saturday .photo {
+    aspect-ratio: 1.3;
+  }
+  .saturday .product h3 {
+    font-size: 27px;
+  }
+}
+.saturday .shop-notes {
+  max-width: 1180px;
+  margin: auto;
+  padding: 0 var(--side) 32px;
+}
+.saturday .guestbook {
+  padding-block: 34px;
+  border-top: 1px solid var(--line);
+}
+.saturday .guestbook h2 {
+  margin-bottom: 24px;
+}
+.saturday .guestbook > div {
+  display: grid;
+  gap: 20px;
+}
+.saturday .guestbook blockquote {
+  margin: 0;
+  font: italic 420 clamp(21px, 2.1vw, 26px)/1.24 Newsreader, Georgia, serif;
+  color: var(--wine);
+  letter-spacing: -0.018em;
+  text-wrap: pretty;
+}
+.saturday .guestbook blockquote + blockquote {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+@media (min-width: 760px) {
+  .saturday .guestbook {
+    padding-block: 46px;
+  }
+  .saturday .guestbook > div {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+  }
+  .saturday .guestbook blockquote + blockquote {
+    padding: 0 0 0 32px;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+}
+.saturday .shop-fold,
+.saturday .game-link {
+  border-top: 1px solid var(--line);
+}
+.saturday .shop-fold summary,
+.saturday .game-link a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 18px;
+  cursor: pointer;
+  font: 440 25px/1.2 Newsreader, Georgia, serif;
+  letter-spacing: -0.03em;
+  list-style: none;
+}
+.saturday .shop-fold summary::-webkit-details-marker {
+  display: none;
+}
+.saturday .game-link a {
+  gap: 12px;
+}
+.saturday .game-link svg {
+  width: 100%;
+  height: 100%;
+  stroke: none;
+}
+.saturday .game-link a > span:last-child {
+  margin-left: auto;
+  color: var(--blue);
+}
+.saturday .shop-footer {
+  background: var(--wine);
+  color: var(--paper);
+  padding: 40px var(--side) 48px;
+  text-align: center;
+  font-size: 13px;
+}
+.saturday .shop-footer .wordmark {
+  display: block;
+  margin: auto;
+  mix-blend-mode: screen;
+  filter: grayscale(1) invert(1) contrast(1.4);
+}
+.saturday .shop-footer nav {
+  margin: 16px auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 18px;
+  max-width: 100%;
+}
+.saturday .shop-footer nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+@media (max-width: 500px) {
+  .saturday .shop-footer nav {
+    max-width: 245px;
+  }
+}
+.saturday .shop-footer > span {
+  color: #efd5bc;
+  font-size: 12px;
+}
+.saturday:has(+ .fixed.bottom-0) .shop-footer {
+  padding-bottom: calc(100px + env(safe-area-inset-bottom));
+}
+.saturday :is(.shop-footer nav, #story) a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

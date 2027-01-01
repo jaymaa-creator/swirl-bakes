@@ -54,7 +54,7 @@ test("receipt uses authoritative referral result in WhatsApp text", async () => 
   const message = receiptMessage({ status:"saved",paynow,message: "Swirl Girl\nItems subtotal: S$35.00\nEstimated total: S$35.00",
     orderNumber: "SG-77", referralCode: "SGABC123", amountDueSgd: 30 });
   assert.match(message, /Confirmed amount due: S\$30\.00/);
-  assert.doesNotMatch(message, /Estimated total:/);
+  assert.doesNotMatch(message, /Estimated total:|referral|SGABC123/i);
   assert.match(message, /Items subtotal: S\$35\.00/);
 });
 
